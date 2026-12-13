@@ -1,18 +1,6 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-}
-
-// Read the API key from local.properties
-val localProperties = Properties()
-val localFile = rootProject.file("local.properties")
-
-if (localFile.exists()) {
-    localFile.inputStream().use {
-        localProperties.load(it)
-    }
 }
 
 android {
@@ -31,10 +19,6 @@ android {
 
         testInstrumentationRunner =
             "androidx.test.runner.AndroidJUnitRunner"
-
-        // Google Maps API key
-        manifestPlaceholders["MAPS_API_KEY"] =
-            localProperties.getProperty("MAPS_API_KEY", "")
     }
 
     buildTypes {
@@ -73,9 +57,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.material)
-
-    // Google Maps
-    implementation("com.google.android.gms:play-services-maps:20.0.0")
 
     testImplementation(libs.junit)
 

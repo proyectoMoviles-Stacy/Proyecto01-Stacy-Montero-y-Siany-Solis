@@ -61,8 +61,7 @@
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
             android:backgroundTint="#C45C42"
-            android:text="View offers on map"
-            android:textAllCaps="false"
+            android:text="Restaurant locations"            android:textAllCaps="false"
             android:textColor="#FFFFFF" />
 
         <TextView

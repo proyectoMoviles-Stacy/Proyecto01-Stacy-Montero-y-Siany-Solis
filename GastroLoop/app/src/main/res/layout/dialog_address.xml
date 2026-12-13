@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FFF9F4">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Location name"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <EditText
+            android:id="@+id/addressNameInput"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:hint="Home, University, Work..."
+            android:inputType="textCapWords"
+            android:textColor="#45281F"
+            android:textSize="14sp"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:text="Province"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <Spinner
+            android:id="@+id/addressProvinceInput"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:text="Canton"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <EditText
+            android:id="@+id/addressCantonInput"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:hint="Enter canton"
+            android:inputType="textCapWords"
+            android:textColor="#45281F"
+            android:textSize="14sp"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:text="Address description"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <EditText
+            android:id="@+id/addressDescriptionInput"
+            android:layout_width="match_parent"
+            android:layout_height="100dp"
+            android:hint="Enter a reference location"
+            android:gravity="top|start"
+            android:inputType="textCapSentences|textMultiLine"
+            android:textColor="#45281F"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
+</ScrollView>

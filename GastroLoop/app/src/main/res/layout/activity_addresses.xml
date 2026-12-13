@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FFF9F4"
+    android:padding="20dp">
+
+    <!-- Header -->
+    <TextView
+        android:id="@+id/addressesBackButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:text="‹  My addresses"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="#45281F" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Manage your saved reference locations."
+        android:textSize="14sp"
+        android:textColor="#8B7B73" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Saved locations are not delivery addresses."
+        android:textSize="12sp"
+        android:textColor="#8B7B73" />
+
+    <Button
+        android:id="@+id/addAddressButton"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="20dp"
+        android:text="+ Add address"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#C45C42" />
+
+    <TextView
+        android:id="@+id/addressesCount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Saved addresses (0)"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:textColor="#45281F" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="15dp"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/emptyAddressesText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:gravity="center"
+                android:text="You have no saved addresses yet."
+                android:textSize="15sp"
+                android:textColor="#8B7B73" />
+
+            <LinearLayout
+                android:id="@+id/addressesContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>
