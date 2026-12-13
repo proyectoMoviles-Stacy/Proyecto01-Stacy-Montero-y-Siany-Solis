@@ -1,78 +1,363 @@
-
 package com.gastroloop.app
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
 import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
-import org.json.JSONObject
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 class FiltersActivity : ComponentActivity() {
 
+    private val repository = RepositoryProvider.repository
+
+    private lateinit var searchInput: EditText
+    private lateinit var categoryGroup: RadioGroup
+    private lateinit var priceSeekBar: SeekBar
+    private lateinit var discountSeekBar: SeekBar
+    private lateinit var priceText: TextView
+    private lateinit var discountText: TextView
+    private lateinit var locationInput: EditText
+    private lateinit var availableSwitch: Switch
+
+    private var maximumPrice = 1000
+
+    private val categoryButtons =
+        mutableMapOf<Int, Int>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        RepositoryProvider.initialize(this)
+
         setContentView(R.layout.activity_filters)
 
-        // Obtener el idioma del teléfono
-        val language = if (
-            resources.configuration.locales[0].language == "es"
-        ) "es" else "en"
+        searchInput = findViewById(
+            R.id.filterSearchInput
+        )
 
-        // Leer las ofertas desde el JSON
-        val jsonText = assets.open("offers.json")
-            .bufferedReader()
-            .use { it.readText() }
+        categoryGroup = findViewById(
+            R.id.filterCategoryGroup
+        )
 
-        val jsonObject = JSONObject(jsonText)
-        val offers = jsonObject.getJSONArray("offers")
+        priceSeekBar = findViewById(
+            R.id.filterPriceSeekBar
+        )
 
-        // Obtener las categorías del JSON
-        val burger = offers.getJSONObject(0)
-        val pizza = offers.getJSONObject(1)
+        discountSeekBar = findViewById(
+            R.id.filterDiscountSeekBar
+        )
 
-        val fastCategory = burger.getJSONObject("category")
-            .getString(language)
+        priceText = findViewById(
+            R.id.filterPriceValues
+        )
 
-        val pizzaCategory = pizza.getJSONObject("category")
-            .getString(language)
+        discountText = findViewById(
+            R.id.filterDiscountValue
+        )
 
-        // Mostrar las categorías traducidas
-        findViewById<RadioButton>(R.id.filterFast).text =
-            fastCategory
+        locationInput = findViewById(
+            R.id.filterLocationInput
+        )
 
-        findViewById<RadioButton>(R.id.filterPizza).text =
-            pizzaCategory
+        availableSwitch = findViewById(
+            R.id.filterAvailableSwitch
+        )
 
-        // Calcular el rango de precios
-        var minPrice = Int.MAX_VALUE
-        var maxPrice = Int.MIN_VALUE
+        setupCategories()
+        setupPriceRange()
+        setupDiscountRange()
+        setupButtons()
+        restoreFilters()
+    }
 
-        for (i in 0 until offers.length()) {
-            val offer = offers.getJSONObject(i)
-            val price = offer.getInt("discountedPrice")
+    private fun setupCategories() {
 
-            if (price < minPrice) {
-                minPrice = price
-            }
+        categoryGroup.removeAllViews()
+        categoryButtons.clear()
 
-            if (price > maxPrice) {
-                maxPrice = price
-            }
+        addCategoryButton(
+            -1,
+            getString(R.string.filter_all)
+        )
+
+        val categories = repository.getCategories()
+            .filter { it.isActive }
+
+        for (category in categories) {
+
+            addCategoryButton(
+                category.id,
+                category.name
+            )
         }
 
-        // Mostrar los precios obtenidos del JSON
-        if (offers.length() > 0) {
-            findViewById<TextView>(R.id.filterPriceValues).text =
-                "${formatPrice(minPrice)}                         ${formatPrice(maxPrice)}"
+        val allButton = categoryButtons.entries
+            .find { it.value == -1 }?.key
+
+        if (allButton != null) {
+            categoryGroup.check(allButton)
         }
     }
 
-    private fun formatPrice(price: Int): String {
-        val formatter = NumberFormat.getIntegerInstance(
-            Locale.forLanguageTag("es-CR")
+    private fun addCategoryButton(
+        categoryId: Int,
+        name: String
+    ) {
+
+        val radioButton = RadioButton(this)
+
+        radioButton.id = View.generateViewId()
+
+        radioButton.text = name
+
+        radioButton.textSize = 13f
+
+        radioButton.setTextColor(
+            Color.parseColor("#45281F")
         )
+
+        radioButton.buttonTintList =
+            ColorStateList.valueOf(
+                Color.parseColor("#C45C42")
+            )
+
+        categoryButtons[radioButton.id] =
+            categoryId
+
+        categoryGroup.addView(radioButton)
+    }
+
+    private fun setupPriceRange() {
+
+        val highestPrice =
+            repository.getFoodOffers()
+                .maxOfOrNull {
+                    it.discountedPrice
+                } ?: 1000.0
+
+        maximumPrice = maxOf(
+            1000,
+            ceil(highestPrice / 500).toInt() * 500
+        )
+
+        priceSeekBar.max = 100
+
+        priceSeekBar.setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
+
+                override fun onProgressChanged(
+                    seekBar: SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {
+
+                    updatePriceText()
+                }
+
+                override fun onStartTrackingTouch(
+                    seekBar: SeekBar?
+                ) {}
+
+                override fun onStopTrackingTouch(
+                    seekBar: SeekBar?
+                ) {}
+            }
+        )
+    }
+
+    private fun selectedPrice(): Int {
+
+        return (
+                maximumPrice *
+                        priceSeekBar.progress / 100.0
+                ).roundToInt()
+    }
+
+    private fun updatePriceText() {
+
+        priceText.text =
+            if (priceSeekBar.progress == 100) {
+
+                "Any price"
+
+            } else {
+
+                "Up to ${formatPrice(selectedPrice())}"
+            }
+    }
+
+    private fun setupDiscountRange() {
+
+        discountSeekBar.max = 99
+
+        discountSeekBar.setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
+
+                override fun onProgressChanged(
+                    seekBar: SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {
+
+                    discountText.text = "$progress%"
+                }
+
+                override fun onStartTrackingTouch(
+                    seekBar: SeekBar?
+                ) {}
+
+                override fun onStopTrackingTouch(
+                    seekBar: SeekBar?
+                ) {}
+            }
+        )
+    }
+
+    private fun restoreFilters() {
+
+        searchInput.setText(
+            FilterManager.searchText
+        )
+
+        locationInput.setText(
+            FilterManager.location
+        )
+
+        availableSwitch.isChecked =
+            FilterManager.availableOnly
+
+        val selectedButton =
+            categoryButtons.entries.find {
+
+                it.value == FilterManager.categoryId
+
+            }?.key
+
+        if (selectedButton != null) {
+
+            categoryGroup.check(selectedButton)
+        }
+
+        priceSeekBar.progress =
+            if (FilterManager.maxPrice == Double.MAX_VALUE) {
+
+                100
+
+            } else {
+
+                (
+                        FilterManager.maxPrice /
+                                maximumPrice * 100
+                        ).roundToInt().coerceIn(0, 99)
+            }
+
+        discountSeekBar.progress =
+            FilterManager.minDiscount
+
+        updatePriceText()
+
+        discountText.text =
+            "${discountSeekBar.progress}%"
+    }
+
+    private fun setupButtons() {
+
+        findViewById<View>(
+            R.id.filterBackButton
+        ).setOnClickListener {
+
+            finish()
+        }
+
+        findViewById<Button>(
+            R.id.applyFiltersButton
+        ).setOnClickListener {
+
+            applyFilters()
+        }
+
+        findViewById<Button>(
+            R.id.clearFiltersButton
+        ).setOnClickListener {
+
+            clearForm()
+        }
+    }
+
+    private fun applyFilters() {
+
+        FilterManager.searchText =
+            searchInput.text.toString().trim()
+
+        FilterManager.location =
+            locationInput.text.toString().trim()
+
+        FilterManager.categoryId =
+            categoryButtons[
+                categoryGroup.checkedRadioButtonId
+            ] ?: -1
+
+        FilterManager.maxPrice =
+            if (priceSeekBar.progress == 100) {
+
+                Double.MAX_VALUE
+
+            } else {
+
+                selectedPrice().toDouble()
+            }
+
+        FilterManager.minDiscount =
+            discountSeekBar.progress
+
+        FilterManager.availableOnly =
+            availableSwitch.isChecked
+
+        setResult(RESULT_OK)
+
+        finish()
+    }
+
+    private fun clearForm() {
+
+        searchInput.text.clear()
+        locationInput.text.clear()
+
+        priceSeekBar.progress = 100
+        discountSeekBar.progress = 0
+
+        availableSwitch.isChecked = true
+
+        val allButton = categoryButtons.entries
+            .find { it.value == -1 }?.key
+
+        if (allButton != null) {
+
+            categoryGroup.check(allButton)
+        }
+
+        updatePriceText()
+
+        discountText.text = "0%"
+    }
+
+    private fun formatPrice(price: Int): String {
+
+        val formatter =
+            NumberFormat.getIntegerInstance(
+                Locale.forLanguageTag("es-CR")
+            )
 
         return "₡${formatter.format(price)}"
     }

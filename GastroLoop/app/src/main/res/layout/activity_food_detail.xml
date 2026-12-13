@@ -232,6 +232,7 @@
 
         <!-- Botón agregar al carrito -->
         <Button
+            android:id="@+id/addToCartButton"
             android:layout_width="150dp"
             android:layout_height="50dp"
             android:text="@string/add_to_cart"

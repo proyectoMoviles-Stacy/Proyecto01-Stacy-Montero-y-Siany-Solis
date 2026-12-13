@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:background="#FFF9F4">
 
-    <!-- Contenido principal -->
+    <!-- Main content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -19,7 +19,7 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Encabezado -->
+            <!-- Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -41,10 +41,12 @@
                     android:textSize="21sp"
                     android:textStyle="bold"
                     android:textColor="#45281F" />
+
             </LinearLayout>
 
-            <!-- Foto de perfil -->
+            <!-- Profile picture -->
             <TextView
+                android:id="@+id/profileInitials"
                 android:layout_width="105dp"
                 android:layout_height="105dp"
                 android:layout_gravity="center"
@@ -56,7 +58,9 @@
                 android:textStyle="bold"
                 android:textColor="#C45C42" />
 
+            <!-- User name -->
             <TextView
+                android:id="@+id/profileName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -66,7 +70,9 @@
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
+            <!-- User email -->
             <TextView
+                android:id="@+id/profileEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
@@ -75,8 +81,10 @@
                 android:textColor="#8B7B73"
                 android:textSize="12sp" />
 
-            <!-- Mis datos -->
+            <!-- My data -->
             <LinearLayout
+                android:id="@+id/myDataOption"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="70dp"
                 android:layout_marginTop="30dp"
@@ -106,6 +114,7 @@
                         android:text="@string/profile_my_data_subtitle"
                         android:textColor="#8B7B73"
                         android:textSize="11sp" />
+
                 </LinearLayout>
 
                 <TextView
@@ -114,10 +123,13 @@
                     android:text="›"
                     android:textColor="#C45C42"
                     android:textSize="26sp" />
+
             </LinearLayout>
 
-            <!-- Mis reservas -->
+            <!-- My reservations -->
             <LinearLayout
+                android:id="@+id/reservationsOption"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="70dp"
                 android:layout_marginTop="12dp"
@@ -147,6 +159,7 @@
                         android:text="@string/profile_reservations_subtitle"
                         android:textColor="#8B7B73"
                         android:textSize="11sp" />
+
                 </LinearLayout>
 
                 <TextView
@@ -155,10 +168,13 @@
                     android:text="›"
                     android:textColor="#C45C42"
                     android:textSize="26sp" />
+
             </LinearLayout>
 
-            <!-- Restaurantes favoritos -->
+            <!-- Favorite restaurants -->
             <LinearLayout
+                android:id="@+id/favoritesOption"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="70dp"
                 android:layout_marginTop="12dp"
@@ -188,6 +204,7 @@
                         android:text="@string/profile_favorites_subtitle"
                         android:textColor="#8B7B73"
                         android:textSize="11sp" />
+
                 </LinearLayout>
 
                 <TextView
@@ -196,10 +213,13 @@
                     android:text="›"
                     android:textColor="#C45C42"
                     android:textSize="26sp" />
+
             </LinearLayout>
 
-            <!-- Direcciones -->
+            <!-- Addresses -->
             <LinearLayout
+                android:id="@+id/addressesOption"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="70dp"
                 android:layout_marginTop="12dp"
@@ -229,6 +249,7 @@
                         android:text="@string/profile_addresses_subtitle"
                         android:textColor="#8B7B73"
                         android:textSize="11sp" />
+
                 </LinearLayout>
 
                 <TextView
@@ -237,10 +258,37 @@
                     android:text="›"
                     android:textColor="#C45C42"
                     android:textSize="26sp" />
+
             </LinearLayout>
 
-            <!-- Cerrar sesión -->
+            <!-- Sign in button -->
             <Button
+                android:id="@+id/profileLoginButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="30dp"
+                android:backgroundTint="#C45C42"
+                android:text="@string/login_button"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:visibility="gone" />
+
+            <!-- Create account button -->
+            <Button
+                android:id="@+id/profileRegisterButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#FFFFFF"
+                android:text="@string/login_create_account"
+                android:textAllCaps="false"
+                android:textColor="#C45C42"
+                android:visibility="gone" />
+
+            <!-- Sign out -->
+            <Button
+                android:id="@+id/logoutButton"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="45dp"
@@ -251,9 +299,10 @@
                 android:textSize="14sp" />
 
         </LinearLayout>
+
     </ScrollView>
 
-    <!-- Navegación inferior -->
+    <!-- Bottom navigation -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="65dp"
@@ -261,6 +310,7 @@
         android:gravity="center"
         android:orientation="horizontal">
 
+        <!-- Home -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -280,8 +330,10 @@
                 android:text="@string/nav_home"
                 android:textSize="10sp"
                 android:textColor="#8B7B73" />
+
         </LinearLayout>
 
+        <!-- Restaurants -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -301,8 +353,10 @@
                 android:text="@string/nav_restaurants"
                 android:textSize="10sp"
                 android:textColor="#8B7B73" />
+
         </LinearLayout>
 
+        <!-- Cart -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -322,8 +376,10 @@
                 android:text="@string/nav_cart"
                 android:textSize="10sp"
                 android:textColor="#8B7B73" />
+
         </LinearLayout>
 
+        <!-- Profile -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -344,6 +400,7 @@
                 android:textSize="10sp"
                 android:textColor="#C45C42"
                 android:textStyle="bold" />
+
         </LinearLayout>
 
     </LinearLayout>
