@@ -11,6 +11,11 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import com.gastroloop.app.domain.model.FoodOffer
 import java.text.NumberFormat
 import java.util.Locale
@@ -19,6 +24,8 @@ import kotlin.math.roundToInt
 class OffersActivity : ComponentActivity() {
 
     private val repository = RepositoryProvider.repository
+
+    private var allOffers: List<FoodOffer>? = null
 
     private lateinit var restaurantsContainer: LinearLayout
     private lateinit var searchInput: EditText
@@ -43,7 +50,7 @@ class OffersActivity : ComponentActivity() {
         setupSearch()
         setupNavigation()
         setupMapButton()
-        displayRestaurants()
+        observeOffers()
     }
 
     override fun onResume() {
@@ -89,7 +96,6 @@ class OffersActivity : ComponentActivity() {
                     before: Int,
                     count: Int
                 ) {
-
                     displayRestaurants()
                 }
 
@@ -100,19 +106,39 @@ class OffersActivity : ComponentActivity() {
         )
     }
 
+    // Observe the shared Room catalog
+    private fun observeOffers() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .catalogOffers.collect { offers ->
+
+                        if (offers != null) {
+                            allOffers = offers
+                            displayRestaurants()
+                        }
+                    }
+            }
+        }
+    }
+
     // Display restaurants with available offers
     private fun displayRestaurants() {
+
+        val storedOffers = allOffers ?: return
 
         val query = searchInput.text
             .toString()
             .trim()
 
-        val availableOffers =
-            repository.getFoodOffers().filter {
+        val availableOffers = storedOffers.filter {
 
-                it.isAvailable &&
-                        it.quantityAvailable > 0
-            }
+            it.isAvailable &&
+                    it.quantityAvailable > 0
+        }
 
         val filteredOffers =
             availableOffers.filter { offer ->
@@ -148,7 +174,6 @@ class OffersActivity : ComponentActivity() {
                         )
             }
 
-        // Group offers by restaurant
         val groupedOffers = filteredOffers.groupBy {
             it.restaurantId
         }
@@ -165,8 +190,11 @@ class OffersActivity : ComponentActivity() {
         )
 
         if (groupedOffers.isEmpty()) {
+
             emptyText.visibility = View.VISIBLE
+
         } else {
+
             emptyText.visibility = View.GONE
         }
 
@@ -185,10 +213,9 @@ class OffersActivity : ComponentActivity() {
         offers: List<FoodOffer>
     ) {
 
-        val restaurant =
-            repository.getRestaurantById(
-                restaurantId
-            )
+        val restaurant = repository.getRestaurantById(
+            restaurantId
+        )
 
         val restaurantName =
             RepositoryProvider.getRestaurantName(
@@ -242,7 +269,6 @@ class OffersActivity : ComponentActivity() {
                 R.id.restaurantShowOffersButton
             )
 
-        // Add restaurant offers
         for (offer in offers) {
 
             addOfferCard(
@@ -251,7 +277,6 @@ class OffersActivity : ComponentActivity() {
             )
         }
 
-        // Check if the restaurant is expanded
         if (restaurantId in expandedRestaurants) {
 
             offersContainer.visibility = View.VISIBLE
@@ -263,7 +288,6 @@ class OffersActivity : ComponentActivity() {
             showOffersButton.text = "View offers"
         }
 
-        // Show or hide restaurant offers
         showOffersButton.setOnClickListener {
 
             if (offersContainer.visibility == View.VISIBLE) {
@@ -333,7 +357,6 @@ class OffersActivity : ComponentActivity() {
         ).text =
             formatPrice(offer.discountedPrice)
 
-        // Calculate the discount
         val discount = if (offer.originalPrice > 0) {
 
             (
@@ -359,7 +382,6 @@ class OffersActivity : ComponentActivity() {
         ).text =
             "Available units: ${offer.quantityAvailable}"
 
-        // Open offer details
         itemView.setOnClickListener {
 
             val intent = Intent(
@@ -422,7 +444,6 @@ class OffersActivity : ComponentActivity() {
         }
     }
 
-    // Return to the main screen
     private fun openHome() {
 
         val intent = Intent(
@@ -439,7 +460,7 @@ class OffersActivity : ComponentActivity() {
         finish()
     }
 
-    // Format prices in Costa Rican colones
+    // Format prices
     private fun formatPrice(price: Double): String {
 
         val formatter =

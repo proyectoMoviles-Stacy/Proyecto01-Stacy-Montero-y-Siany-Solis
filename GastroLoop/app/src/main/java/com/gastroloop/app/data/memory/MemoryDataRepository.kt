@@ -125,5 +125,13 @@ class MemoryDataRepository : FoodRepository {
     override fun deleteCategory(id: Int) {
         categories.removeAll { it.id == id }
     }
+
+    // Synchronize the local catalog with Room
+    fun replaceFoodOffers(offers: List<FoodOffer>) {
+
+        foodOffers.clear()
+
+        foodOffers.addAll(offers)
+    }
 }
 

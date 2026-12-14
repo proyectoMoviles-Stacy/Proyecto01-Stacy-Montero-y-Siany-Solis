@@ -16,9 +16,33 @@ object RepositoryProvider {
 
     fun initialize(context: Context) {
 
-        if (initialized) {
-            return
-        }
+        if (initialized) return
+
+        // Load restaurant and category information only
+        loadCatalog(
+            context,
+            repository,
+            includeOffers = false
+        )
+
+        initialized = true
+    }
+
+    // Get original offers when Room creates the database
+    fun getInitialOffers(context: Context): List<FoodOffer> {
+
+        val initialRepository = MemoryDataRepository()
+
+        loadCatalog(context, initialRepository)
+
+        return initialRepository.getFoodOffers()
+    }
+
+    private fun loadCatalog(
+        context: Context,
+        target: MemoryDataRepository,
+        includeOffers: Boolean = true
+    ) {
 
         val language = if (
             context.resources.configuration.locales[0].language == "es"
@@ -59,17 +83,18 @@ object RepositoryProvider {
                 imageUrl = ""
             )
 
-            if (repository.getRestaurantById(restaurantId) == null) {
-
-                repository.addRestaurant(restaurant)
+            if (target.getRestaurantById(restaurantId) == null) {
+                target.addRestaurant(restaurant)
             }
 
-            if (repository.getCategories().none {
+            if (target.getCategories().none {
                     it.id == categoryId
-                }) {
-
-                repository.addCategory(category)
+                }
+            ) {
+                target.addCategory(category)
             }
+
+            if (!includeOffers) continue
 
             val offer = FoodOffer(
                 id = offerId,
@@ -92,17 +117,13 @@ object RepositoryProvider {
                 isAvailable = item.getInt("quantityAvailable") > 0
             )
 
-            if (repository.getFoodOfferById(offerId) == null) {
-
-                repository.addFoodOffer(offer)
+            if (target.getFoodOfferById(offerId) == null) {
+                target.addFoodOffer(offer)
             }
-
-            lastOfferId = maxOf(lastOfferId, offerId)
         }
-
-        initialized = true
     }
 
+    // Kept for compatibility
     fun generateOfferId(): Int {
 
         val currentMaxId = repository.getFoodOffers()

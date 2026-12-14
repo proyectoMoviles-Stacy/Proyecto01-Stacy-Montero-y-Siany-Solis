@@ -8,6 +8,12 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.gastroloop.app.domain.model.FoodOffer
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -15,6 +21,9 @@ class LocationActivity : ComponentActivity() {
 
     private val repository = RepositoryProvider.repository
 
+    private var allOffers = emptyList<FoodOffer>()
+
+    private var selectedOfferId = -1
     private var restaurantId = -1
     private var categoryId = -1
 
@@ -25,33 +34,62 @@ class LocationActivity : ComponentActivity() {
 
         setContentView(R.layout.activity_location)
 
-        val offerId = intent.getIntExtra("offerId", -1)
+        selectedOfferId = intent.getIntExtra("offerId", -1)
 
-        val offer = repository.getFoodOfferById(offerId)
+        if (selectedOfferId == -1) {
 
-        if (offer == null) {
-            Toast.makeText(
-                this,
-                "Offer not found",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("Invalid offer ID")
 
             finish()
             return
         }
 
-        restaurantId = offer.restaurantId
-        categoryId = offer.categoryId
-
         setupButtons()
-        loadRestaurant()
+
+        findViewById<Button>(
+            R.id.locationViewOffersButton
+        ).isEnabled = false
+
+        observeOffers()
     }
 
-    override fun onResume() {
-        super.onResume()
+    // Observe offers stored in Room
+    private fun observeOffers() {
 
-        if (!isFinishing && restaurantId != -1) {
-            loadRestaurant()
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .catalogOffers.collect { offers ->
+
+                        if (offers != null && !isFinishing) {
+
+                            allOffers = offers
+
+                            val selectedOffer = offers.find {
+                                it.id == selectedOfferId
+                            }
+
+                            if (selectedOffer == null) {
+
+                                showMessage("Offer not found")
+
+                                finish()
+
+                            } else {
+
+                                restaurantId =
+                                    selectedOffer.restaurantId
+
+                                categoryId =
+                                    selectedOffer.categoryId
+
+                                loadRestaurant()
+                            }
+                        }
+                    }
+            }
         }
     }
 
@@ -61,13 +99,26 @@ class LocationActivity : ComponentActivity() {
         findViewById<View>(
             R.id.locationBackButton
         ).setOnClickListener {
+
             finish()
         }
 
         findViewById<Button>(
             R.id.locationViewOffersButton
         ).setOnClickListener {
+
             showOffers()
+        }
+    }
+
+    // Get available restaurant offers
+    private fun getAvailableOffers(): List<FoodOffer> {
+
+        return allOffers.filter {
+
+            it.restaurantId == restaurantId &&
+                    it.isAvailable &&
+                    it.quantityAvailable > 0
         }
     }
 
@@ -80,13 +131,10 @@ class LocationActivity : ComponentActivity() {
 
         if (restaurant == null || !restaurant.isActive) {
 
-            Toast.makeText(
-                this,
-                "Restaurant unavailable",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("Restaurant unavailable")
 
             finish()
+
             return
         }
 
@@ -107,16 +155,15 @@ class LocationActivity : ComponentActivity() {
         findViewById<TextView>(
             R.id.locationAddress
         ).text = if (restaurant.address.isNotBlank()) {
+
             restaurant.address
+
         } else {
+
             "Address not available"
         }
 
-        val offers = repository.getFoodOffers().filter {
-            it.restaurantId == restaurantId &&
-                    it.isAvailable &&
-                    it.quantityAvailable > 0
-        }
+        val offers = getAvailableOffers()
 
         findViewById<TextView>(
             R.id.locationOffersCount
@@ -130,26 +177,21 @@ class LocationActivity : ComponentActivity() {
     // Show restaurant offers
     private fun showOffers() {
 
-        val offers = repository.getFoodOffers().filter {
-            it.restaurantId == restaurantId &&
-                    it.isAvailable &&
-                    it.quantityAvailable > 0
-        }
+        val offers = getAvailableOffers()
 
         if (offers.isEmpty()) {
 
-            Toast.makeText(
-                this,
-                "No offers available",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("No offers available")
 
             loadRestaurant()
+
             return
         }
 
         val names = offers.map {
+
             "${it.name} - ${formatPrice(it.discountedPrice)}"
+
         }.toTypedArray()
 
         AlertDialog.Builder(this)
@@ -167,6 +209,7 @@ class LocationActivity : ComponentActivity() {
                 )
 
                 startActivity(intent)
+
                 finish()
             }
             .setNegativeButton("Cancel", null)
@@ -183,5 +226,15 @@ class LocationActivity : ComponentActivity() {
         formatter.maximumFractionDigits = 2
 
         return "₡${formatter.format(price)}"
+    }
+
+    // Display messages
+    private fun showMessage(message: String) {
+
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }

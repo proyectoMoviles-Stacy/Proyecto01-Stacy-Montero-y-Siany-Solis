@@ -6,16 +6,23 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 class AdminDashboardActivity : ComponentActivity() {
 
-    private val repository = RepositoryProvider.repository
+    private var screenInitialized = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isAdmin()) {
+
             openHome()
+
             return
         }
 
@@ -25,7 +32,16 @@ class AdminDashboardActivity : ComponentActivity() {
 
         setupProfile()
         setupButtons()
-        updateStatistics()
+
+        screenInitialized = true
+
+        findViewById<TextView>(
+            R.id.dashboardOffersCount
+        ).text = "..."
+
+        updateReservationsCount()
+
+        observeOffers()
     }
 
     override fun onResume() {
@@ -34,17 +50,46 @@ class AdminDashboardActivity : ComponentActivity() {
         if (!SessionManager.isAdmin()) {
 
             if (!isFinishing) {
+
                 openHome()
             }
 
             return
         }
 
-        if (!isFinishing) {
-            updateStatistics()
+        if (screenInitialized && !isFinishing) {
+
+            setupProfile()
+
+            updateReservationsCount()
         }
     }
 
+    // Observe the total number of offers in Room
+    private fun observeOffers() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .catalogOffers.collect { offers ->
+
+                        if (offers != null &&
+                            SessionManager.isAdmin() &&
+                            !isFinishing
+                        ) {
+
+                            findViewById<TextView>(
+                                R.id.dashboardOffersCount
+                            ).text = offers.size.toString()
+                        }
+                    }
+            }
+        }
+    }
+
+    // Display administrator information
     private fun setupProfile() {
 
         val admin = UserRepository.findByEmail(
@@ -62,6 +107,7 @@ class AdminDashboardActivity : ComponentActivity() {
         ).text = SessionManager.email
     }
 
+    // Configure dashboard buttons
     private fun setupButtons() {
 
         // Open food offers management
@@ -99,24 +145,19 @@ class AdminDashboardActivity : ComponentActivity() {
         }
     }
 
-    private fun updateStatistics() {
-
-        val offersCount =
-            repository.getFoodOffers().size
+    // Update reservation statistics
+    private fun updateReservationsCount() {
 
         val reservationsCount =
             ReservationRepository
                 .getAllReservations().size
 
         findViewById<TextView>(
-            R.id.dashboardOffersCount
-        ).text = offersCount.toString()
-
-        findViewById<TextView>(
             R.id.dashboardReservationsCount
         ).text = reservationsCount.toString()
     }
 
+    // Confirm sign out
     private fun showLogoutDialog() {
 
         AlertDialog.Builder(this)
@@ -134,6 +175,7 @@ class AdminDashboardActivity : ComponentActivity() {
             .show()
     }
 
+    // Return to the main screen
     private fun openHome() {
 
         val intent = Intent(
