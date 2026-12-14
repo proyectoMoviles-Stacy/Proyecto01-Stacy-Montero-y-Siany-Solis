@@ -7,14 +7,22 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.gastroloop.app.domain.model.FoodOffer
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
 class OffersMapActivity : ComponentActivity() {
 
     private val repository = RepositoryProvider.repository
+
+    private var allOffers = emptyList<FoodOffer>()
 
     private lateinit var restaurantsContainer: LinearLayout
 
@@ -32,17 +40,48 @@ class OffersMapActivity : ComponentActivity() {
         findViewById<View>(
             R.id.mapBackButton
         ).setOnClickListener {
+
             finish()
         }
 
-        displayRestaurants()
+        findViewById<TextView>(
+            R.id.mapStatusText
+        ).text = "Loading restaurants..."
+
+        observeOffers()
     }
 
-    override fun onResume() {
-        super.onResume()
+    // Observe offers stored in Room
+    private fun observeOffers() {
 
-        if (::restaurantsContainer.isInitialized) {
-            displayRestaurants()
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .catalogOffers.collect { offers ->
+
+                        if (offers != null) {
+
+                            allOffers = offers
+
+                            displayRestaurants()
+                        }
+                    }
+            }
+        }
+    }
+
+    // Get available offers by restaurant
+    private fun getRestaurantOffers(
+        restaurantId: Int
+    ): List<FoodOffer> {
+
+        return allOffers.filter {
+
+            it.restaurantId == restaurantId &&
+                    it.isAvailable &&
+                    it.quantityAvailable > 0
         }
     }
 
@@ -57,12 +96,9 @@ class OffersMapActivity : ComponentActivity() {
 
         for (restaurant in restaurants) {
 
-            val offers = repository.getFoodOffers().filter {
-
-                it.restaurantId == restaurant.id &&
-                        it.isAvailable &&
-                        it.quantityAvailable > 0
-            }
+            val offers = getRestaurantOffers(
+                restaurant.id
+            )
 
             if (restaurant.isActive && offers.isNotEmpty()) {
 
@@ -81,6 +117,7 @@ class OffersMapActivity : ComponentActivity() {
                 ).text = restaurant.address
 
                 val totalUnits = offers.sumOf {
+
                     it.quantityAvailable
                 }
 
@@ -90,6 +127,7 @@ class OffersMapActivity : ComponentActivity() {
                     "${offers.size} offers - $totalUnits available units"
 
                 val lowestPrice = offers.minOf {
+
                     it.discountedPrice
                 }
 
@@ -102,7 +140,7 @@ class OffersMapActivity : ComponentActivity() {
                     R.id.pickupViewOffersButton
                 ).setOnClickListener {
 
-                    showOffers(offers)
+                    showOffers(restaurant.id)
                 }
 
                 restaurantsContainer.addView(
@@ -129,7 +167,20 @@ class OffersMapActivity : ComponentActivity() {
     }
 
     // Show restaurant offers
-    private fun showOffers(offers: List<FoodOffer>) {
+    private fun showOffers(restaurantId: Int) {
+
+        val offers = getRestaurantOffers(restaurantId)
+
+        if (offers.isEmpty()) {
+
+            Toast.makeText(
+                this,
+                "No offers available",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            return
+        }
 
         val names = offers.map {
 
