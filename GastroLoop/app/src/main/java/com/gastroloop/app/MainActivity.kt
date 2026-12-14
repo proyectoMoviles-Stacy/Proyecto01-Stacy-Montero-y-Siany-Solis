@@ -12,13 +12,19 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import com.gastroloop.app.domain.model.FoodOffer
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
 
-    private val repository = RepositoryProvider.repository
+    private var allOffers: List<FoodOffer>? = null
 
     private lateinit var catalogContainer: LinearLayout
     private lateinit var searchInput: EditText
@@ -31,21 +37,14 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
 
         if (SessionManager.isAdmin()) {
-
             startActivity(
-                Intent(
-                    this,
-                    AdminDashboardActivity::class.java
-                )
+                Intent(this, AdminDashboardActivity::class.java)
             )
-
             finish()
             return
         }
 
-        searchInput = findViewById(
-            R.id.searchInput
-        )
+        searchInput = findViewById(R.id.searchInput)
 
         findViewById<View>(
             R.id.manageOffersButton
@@ -54,41 +53,30 @@ class MainActivity : ComponentActivity() {
         setupCatalog()
         setupNavigation()
         setupSearch()
-        displayOffers()
+        observeOffers()
     }
 
     override fun onResume() {
         super.onResume()
 
         if (::catalogContainer.isInitialized) {
-
             displayOffers()
         }
     }
 
     private fun setupCatalog() {
 
-        val burgerCard = findViewById<View>(
-            R.id.burgerCard
-        )
-
-        val pizzaCard = findViewById<View>(
-            R.id.pizzaCard
-        )
+        val burgerCard = findViewById<View>(R.id.burgerCard)
+        val pizzaCard = findViewById<View>(R.id.pizzaCard)
 
         val parent = burgerCard.parent as LinearLayout
-
-        val position = parent.indexOfChild(
-            burgerCard
-        )
+        val position = parent.indexOfChild(burgerCard)
 
         parent.removeView(burgerCard)
         parent.removeView(pizzaCard)
 
         catalogContainer = LinearLayout(this)
-
-        catalogContainer.orientation =
-            LinearLayout.VERTICAL
+        catalogContainer.orientation = LinearLayout.VERTICAL
 
         parent.addView(
             catalogContainer,
@@ -118,59 +106,72 @@ class MainActivity : ComponentActivity() {
                     before: Int,
                     count: Int
                 ) {
-
                     displayOffers()
                 }
 
-                override fun afterTextChanged(
-                    s: Editable?
-                ) {}
+                override fun afterTextChanged(s: Editable?) {}
             }
         )
     }
 
+    // Observe the shared Room catalog
+    private fun observeOffers() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .catalogOffers.collect { offers ->
+
+                        if (offers != null) {
+                            allOffers = offers
+                            displayOffers()
+                        }
+                    }
+            }
+        }
+    }
+
     private fun displayOffers() {
 
-        val query = searchInput.text
-            .toString()
-            .trim()
+        val storedOffers = allOffers ?: return
 
-        val offers = repository.getFoodOffers()
-            .filter { offer ->
+        val query = searchInput.text.toString().trim()
 
-                val matchesSearch =
-                    offer.name.contains(
-                        query,
-                        ignoreCase = true
-                    ) ||
+        val offers = storedOffers.filter { offer ->
 
-                            offer.description.contains(
-                                query,
-                                ignoreCase = true
-                            ) ||
+            val matchesSearch =
+                offer.name.contains(
+                    query,
+                    ignoreCase = true
+                ) ||
 
-                            RepositoryProvider.getRestaurantName(
-                                offer.restaurantId
-                            ).contains(
-                                query,
-                                ignoreCase = true
-                            ) ||
+                        offer.description.contains(
+                            query,
+                            ignoreCase = true
+                        ) ||
 
-                            RepositoryProvider.getCategoryName(
-                                offer.categoryId
-                            ).contains(
-                                query,
-                                ignoreCase = true
-                            )
+                        RepositoryProvider.getRestaurantName(
+                            offer.restaurantId
+                        ).contains(
+                            query,
+                            ignoreCase = true
+                        ) ||
 
-                matchesSearch &&
-                        FilterManager.matches(offer)
-            }
+                        RepositoryProvider.getCategoryName(
+                            offer.categoryId
+                        ).contains(
+                            query,
+                            ignoreCase = true
+                        )
+
+            matchesSearch && FilterManager.matches(offer)
+        }
 
         catalogContainer.removeAllViews()
 
         if (FilterManager.hasActiveFilters()) {
-
             addClearFiltersButton()
         }
 
@@ -178,21 +179,14 @@ class MainActivity : ComponentActivity() {
 
             val emptyText = TextView(this)
 
-            emptyText.text =
-                "No offers match your search"
-
+            emptyText.text = "No offers match your search"
             emptyText.textSize = 15f
 
             emptyText.setTextColor(
                 Color.parseColor("#8B7B73")
             )
 
-            emptyText.setPadding(
-                10,
-                30,
-                10,
-                30
-            )
+            emptyText.setPadding(10, 30, 10, 30)
 
             catalogContainer.addView(emptyText)
 
@@ -213,10 +207,9 @@ class MainActivity : ComponentActivity() {
 
             itemView.findViewById<TextView>(
                 R.id.catalogOfferRestaurant
-            ).text =
-                RepositoryProvider.getRestaurantName(
-                    offer.restaurantId
-                )
+            ).text = RepositoryProvider.getRestaurantName(
+                offer.restaurantId
+            )
 
             val originalPriceText =
                 itemView.findViewById<TextView>(
@@ -232,16 +225,12 @@ class MainActivity : ComponentActivity() {
 
             itemView.findViewById<TextView>(
                 R.id.catalogOfferPrice
-            ).text =
-                formatPrice(offer.discountedPrice)
+            ).text = formatPrice(offer.discountedPrice)
 
-            val discount = if (
-                offer.originalPrice > 0
-            ) {
+            val discount = if (offer.originalPrice > 0) {
 
                 (
-                        (offer.originalPrice -
-                                offer.discountedPrice) /
+                        (offer.originalPrice - offer.discountedPrice) /
                                 offer.originalPrice * 100
                         ).roundToInt()
 
@@ -261,7 +250,8 @@ class MainActivity : ComponentActivity() {
                     R.id.catalogOfferStock
                 )
 
-            if (offer.isAvailable &&
+            if (
+                offer.isAvailable &&
                 offer.quantityAvailable > 0
             ) {
 
@@ -284,10 +274,7 @@ class MainActivity : ComponentActivity() {
                     FoodDetailActivity::class.java
                 )
 
-                intent.putExtra(
-                    "offerId",
-                    offer.id
-                )
+                intent.putExtra("offerId", offer.id)
 
                 startActivity(intent)
             }
@@ -301,9 +288,7 @@ class MainActivity : ComponentActivity() {
         val clearButton = Button(this)
 
         clearButton.text = "Clear active filters"
-
         clearButton.isAllCaps = false
-
         clearButton.textSize = 13f
 
         clearButton.setTextColor(
@@ -339,9 +324,7 @@ class MainActivity : ComponentActivity() {
         ).setOnClickListener {
 
             FilterManager.clear()
-
             searchInput.text.clear()
-
             displayOffers()
         }
 
@@ -350,10 +333,7 @@ class MainActivity : ComponentActivity() {
         ).setOnClickListener {
 
             startActivity(
-                Intent(
-                    this,
-                    OffersActivity::class.java
-                )
+                Intent(this, OffersActivity::class.java)
             )
         }
 
@@ -362,10 +342,7 @@ class MainActivity : ComponentActivity() {
         ).setOnClickListener {
 
             startActivity(
-                Intent(
-                    this,
-                    CartActivity::class.java
-                )
+                Intent(this, CartActivity::class.java)
             )
         }
 
@@ -374,10 +351,7 @@ class MainActivity : ComponentActivity() {
         ).setOnClickListener {
 
             startActivity(
-                Intent(
-                    this,
-                    ProfileActivity::class.java
-                )
+                Intent(this, ProfileActivity::class.java)
             )
         }
 
@@ -386,22 +360,16 @@ class MainActivity : ComponentActivity() {
         ).setOnClickListener {
 
             startActivity(
-                Intent(
-                    this,
-                    FiltersActivity::class.java
-                )
+                Intent(this, FiltersActivity::class.java)
             )
         }
     }
 
-    private fun formatPrice(
-        price: Double
-    ): String {
+    private fun formatPrice(price: Double): String {
 
-        val formatter =
-            NumberFormat.getNumberInstance(
-                Locale.forLanguageTag("es-CR")
-            )
+        val formatter = NumberFormat.getNumberInstance(
+            Locale.forLanguageTag("es-CR")
+        )
 
         formatter.maximumFractionDigits = 2
 

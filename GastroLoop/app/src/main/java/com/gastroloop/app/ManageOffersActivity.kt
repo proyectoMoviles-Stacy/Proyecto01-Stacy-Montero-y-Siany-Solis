@@ -15,18 +15,29 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.gastroloop.app.domain.model.FoodOffer
+import com.gastroloop.app.viewmodel.FoodOfferViewModel
+import com.gastroloop.app.viewmodel.FoodOfferViewModelFactory
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
 class ManageOffersActivity : ComponentActivity() {
 
-    private val repository = RepositoryProvider.repository
+    private lateinit var viewModel: FoodOfferViewModel
 
     private lateinit var offersContainer: LinearLayout
     private lateinit var searchInput: EditText
 
+    private var allOffers = emptyList<FoodOffer>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isAdmin()) {
@@ -39,21 +50,44 @@ class ManageOffersActivity : ComponentActivity() {
         offersContainer = findViewById(R.id.offersContainer)
         searchInput = findViewById(R.id.searchOfferInput)
 
+        val repository =
+            (application as GastroLoopApp).foodOfferRepository
+
+        val factory = FoodOfferViewModelFactory(repository)
+
+        viewModel = ViewModelProvider(
+            this,
+            factory
+        )[FoodOfferViewModel::class.java]
+
         setupButtons()
         setupSearch()
-        loadOffers()
+        observeOffers()
     }
 
     override fun onResume() {
+
         super.onResume()
 
         if (!SessionManager.isAdmin()) {
             finish()
-            return
         }
+    }
 
-        if (::offersContainer.isInitialized) {
-            loadOffers()
+    // Observe offers stored in Room
+    private fun observeOffers() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.offers.collect { offers ->
+
+                    allOffers = offers
+
+                    loadOffers()
+                }
+            }
         }
     }
 
@@ -62,12 +96,14 @@ class ManageOffersActivity : ComponentActivity() {
         findViewById<View>(
             R.id.manageOffersBackButton
         ).setOnClickListener {
+
             finish()
         }
 
         findViewById<Button>(
             R.id.addOfferButton
         ).setOnClickListener {
+
             showOfferForm()
         }
     }
@@ -90,6 +126,7 @@ class ManageOffersActivity : ComponentActivity() {
                     before: Int,
                     count: Int
                 ) {
+
                     loadOffers()
                 }
 
@@ -100,9 +137,8 @@ class ManageOffersActivity : ComponentActivity() {
         )
     }
 
+    // Display and filter food offers
     private fun loadOffers() {
-
-        val allOffers = repository.getFoodOffers()
 
         val searchText = searchInput.text
             .toString()
@@ -128,9 +164,13 @@ class ManageOffersActivity : ComponentActivity() {
         findViewById<TextView>(
             R.id.totalUnitsText
         ).text = allOffers.filter {
+
             it.isAvailable
+
         }.sumOf {
+
             it.quantityAvailable
+
         }.toString()
 
         offersContainer.removeAllViews()
@@ -138,8 +178,11 @@ class ManageOffersActivity : ComponentActivity() {
         findViewById<View>(
             R.id.emptyOffersText
         ).visibility = if (filteredOffers.isEmpty()) {
+
             View.VISIBLE
+
         } else {
+
             View.GONE
         }
 
@@ -197,12 +240,14 @@ class ManageOffersActivity : ComponentActivity() {
             itemView.findViewById<Button>(
                 R.id.adminEditOfferButton
             ).setOnClickListener {
+
                 showOfferForm(offer)
             }
 
             itemView.findViewById<Button>(
                 R.id.adminDeleteOfferButton
             ).setOnClickListener {
+
                 showDeleteDialog(offer)
             }
 
@@ -210,6 +255,7 @@ class ManageOffersActivity : ComponentActivity() {
         }
     }
 
+    // Create or edit an offer
     private fun showOfferForm(
         existingOffer: FoodOffer? = null
     ) {
@@ -334,20 +380,26 @@ class ManageOffersActivity : ComponentActivity() {
         dialog.setOnShowListener {
 
             dialog.window?.clearFlags(
-                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+                android.view.WindowManager.LayoutParams
+                    .FLAG_NOT_FOCUSABLE or
+                        android.view.WindowManager.LayoutParams
+                            .FLAG_ALT_FOCUSABLE_IM
             )
 
             dialog.window?.setSoftInputMode(
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
-                        android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                android.view.WindowManager.LayoutParams
+                    .SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+                        android.view.WindowManager.LayoutParams
+                            .SOFT_INPUT_ADJUST_RESIZE
             )
 
             nameInput.requestFocus()
 
-            dialog.getButton(
+            val saveButton = dialog.getButton(
                 AlertDialog.BUTTON_POSITIVE
-            ).setOnClickListener {
+            )
+
+            saveButton.setOnClickListener {
 
                 val name = nameInput.text
                     .toString().trim()
@@ -376,11 +428,14 @@ class ManageOffersActivity : ComponentActivity() {
                     .toString().trim()
 
                 if (name.isEmpty()) {
+
                     nameInput.error = "Enter the offer name"
+
                     return@setOnClickListener
                 }
 
                 if (description.isEmpty()) {
+
                     descriptionInput.error =
                         "Enter a description"
 
@@ -391,7 +446,9 @@ class ManageOffersActivity : ComponentActivity() {
                     !price.isFinite() ||
                     price <= 0
                 ) {
+
                     priceInput.error = "Enter a valid price"
+
                     return@setOnClickListener
                 }
 
@@ -400,6 +457,7 @@ class ManageOffersActivity : ComponentActivity() {
                     discount < 0 ||
                     discount >= 100
                 ) {
+
                     discountInput.error =
                         "Enter a discount between 0 and 99.99"
 
@@ -407,6 +465,7 @@ class ManageOffersActivity : ComponentActivity() {
                 }
 
                 if (quantity == null || quantity < 0) {
+
                     quantityInput.error =
                         "Enter a valid quantity"
 
@@ -418,22 +477,32 @@ class ManageOffersActivity : ComponentActivity() {
                 )
 
                 if (!timePattern.matches(pickupStart)) {
-                    pickupStartInput.error =
-                        "Use HH:mm format"
+
+                    pickupStartInput.error = "Use HH:mm format"
 
                     return@setOnClickListener
                 }
 
                 if (!timePattern.matches(pickupEnd)) {
-                    pickupEndInput.error =
-                        "Use HH:mm format"
+
+                    pickupEndInput.error = "Use HH:mm format"
 
                     return@setOnClickListener
                 }
 
                 if (pickupEnd <= pickupStart) {
+
                     pickupEndInput.error =
                         "End time must be after start time"
+
+                    return@setOnClickListener
+                }
+
+                if (!SessionManager.isAdmin()) {
+
+                    dialog.dismiss()
+
+                    finish()
 
                     return@setOnClickListener
                 }
@@ -444,7 +513,7 @@ class ManageOffersActivity : ComponentActivity() {
                 if (existingOffer == null) {
 
                     val newOffer = FoodOffer(
-                        id = RepositoryProvider.generateOfferId(),
+                        id = 0,
                         restaurantId = 1,
                         categoryId = 1,
                         name = name,
@@ -458,22 +527,32 @@ class ManageOffersActivity : ComponentActivity() {
                         isAvailable = quantity > 0
                     )
 
-                    if (!SessionManager.isAdmin()) {
-                        dialog.dismiss()
-                        finish()
-                        return@setOnClickListener
+                    saveButton.isEnabled = false
+
+                    viewModel.addOffer(newOffer) { success ->
+
+                        if (!isDestroyed && !isFinishing) {
+
+                            saveButton.isEnabled = true
+
+                            if (success) {
+
+                                searchInput.text.clear()
+
+                                showMessage(
+                                    "Offer created successfully"
+                                )
+
+                                dialog.dismiss()
+
+                            } else {
+
+                                showMessage(
+                                    "Could not create offer"
+                                )
+                            }
+                        }
                     }
-
-                    repository.addFoodOffer(newOffer)
-
-                    searchInput.text.clear()
-
-                    showMessage(
-                        "Offer created successfully"
-                    )
-
-                    dialog.dismiss()
-                    loadOffers()
 
                 } else {
 
@@ -498,16 +577,32 @@ class ManageOffersActivity : ComponentActivity() {
 
                             if (SessionManager.isAdmin()) {
 
-                                repository.updateFoodOffer(
+                                saveButton.isEnabled = false
+
+                                viewModel.updateOffer(
                                     updatedOffer
-                                )
+                                ) { success ->
 
-                                showMessage(
-                                    "Offer updated successfully"
-                                )
+                                    if (!isDestroyed && !isFinishing) {
 
-                                dialog.dismiss()
-                                loadOffers()
+                                        saveButton.isEnabled = true
+
+                                        if (success) {
+
+                                            showMessage(
+                                                "Offer updated successfully"
+                                            )
+
+                                            dialog.dismiss()
+
+                                        } else {
+
+                                            showMessage(
+                                                "Could not update offer"
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         .show()
@@ -518,6 +613,7 @@ class ManageOffersActivity : ComponentActivity() {
         dialog.show()
     }
 
+    // Confirm offer deletion
     private fun showDeleteDialog(offer: FoodOffer) {
 
         AlertDialog.Builder(this)
@@ -530,13 +626,26 @@ class ManageOffersActivity : ComponentActivity() {
 
                 if (SessionManager.isAdmin()) {
 
-                    repository.deleteFoodOffer(offer.id)
+                    viewModel.deleteOffer(
+                        offer.id
+                    ) { success ->
 
-                    showMessage(
-                        "Offer deleted successfully"
-                    )
+                        if (!isDestroyed && !isFinishing) {
 
-                    loadOffers()
+                            if (success) {
+
+                                showMessage(
+                                    "Offer deleted successfully"
+                                )
+
+                            } else {
+
+                                showMessage(
+                                    "Could not delete offer"
+                                )
+                            }
+                        }
+                    }
                 }
             }
             .show()
@@ -599,6 +708,7 @@ class ManageOffersActivity : ComponentActivity() {
     ): Double {
 
         if (offer.originalPrice <= 0) {
+
             return 0.0
         }
 
