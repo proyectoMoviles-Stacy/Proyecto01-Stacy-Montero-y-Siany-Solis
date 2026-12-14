@@ -9,10 +9,14 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 class LoginActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_login)
@@ -36,9 +40,9 @@ class LoginActivity : ComponentActivity() {
         loginButton.setOnClickListener {
 
             val email = emailInput.text.toString().trim()
+
             val password = passwordInput.text.toString()
 
-            // Validate email
             if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
 
                 emailInput.error = "Enter a valid email"
@@ -46,7 +50,6 @@ class LoginActivity : ComponentActivity() {
                 return@setOnClickListener
             }
 
-            // Validate password
             if (password.isEmpty()) {
 
                 passwordInput.error = "Enter your password"
@@ -54,67 +57,84 @@ class LoginActivity : ComponentActivity() {
                 return@setOnClickListener
             }
 
-            val user = UserRepository.login(
-                email,
-                password
-            )
+            if (!UserRepository.isReady) {
 
-            if (user == null) {
-
-                Toast.makeText(
-                    this,
-                    "Invalid email or password",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showMessage("User database is not ready. Try again.")
 
                 return@setOnClickListener
             }
 
-            // Start user session
-            SessionManager.login(
-                user.email,
-                user.role
-            )
+            loginButton.isEnabled = false
 
-            Toast.makeText(
-                this,
-                "Welcome, ${user.fullName}",
-                Toast.LENGTH_SHORT
-            ).show()
+            lifecycleScope.launch {
 
-            // Redirect administrator
-            if (SessionManager.isAdmin()) {
+                try {
 
-                val intent = Intent(
-                    this,
-                    AdminDashboardActivity::class.java
-                )
+                    val user = UserRepository.login(
+                        email,
+                        password
+                    )
 
-                intent.flags =
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    if (user == null) {
 
-                startActivity(intent)
+                        showMessage("Invalid email or password")
 
-                finish()
+                        return@launch
+                    }
 
-            } else {
+                    SessionManager.login(
+                        user.email,
+                        user.role
+                    )
 
-                setResult(RESULT_OK)
+                    showMessage("Welcome, ${user.fullName}")
 
-                finish()
+                    if (SessionManager.isAdmin()) {
+
+                        val intent = Intent(
+                            this@LoginActivity,
+                            AdminDashboardActivity::class.java
+                        )
+
+                        intent.flags =
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+
+                        startActivity(intent)
+
+                        finish()
+
+                    } else {
+
+                        setResult(RESULT_OK)
+
+                        finish()
+                    }
+
+                } catch (e: CancellationException) {
+
+                    throw e
+
+                } catch (e: Exception) {
+
+                    showMessage("Could not sign in")
+
+                } finally {
+
+                    loginButton.isEnabled = true
+                }
             }
         }
 
         // Create account
         registerButton.setOnClickListener {
 
-            val intent = Intent(
-                this,
-                RegisterActivity::class.java
+            startActivity(
+                Intent(
+                    this,
+                    RegisterActivity::class.java
+                )
             )
-
-            startActivity(intent)
         }
 
         // Forgot password
@@ -124,7 +144,6 @@ class LoginActivity : ComponentActivity() {
         }
     }
 
-    // Password recovery information
     private fun showPasswordRecoveryDialog() {
 
         val dialog = AlertDialog.Builder(this)
@@ -145,5 +164,14 @@ class LoginActivity : ComponentActivity() {
         ).setTextColor(
             android.graphics.Color.parseColor("#C45C42")
         )
+    }
+
+    private fun showMessage(message: String) {
+
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }

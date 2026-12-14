@@ -1,6 +1,7 @@
 package com.gastroloop.app
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -8,75 +9,114 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
 class ReservationsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isLoggedIn() ||
             SessionManager.isAdmin()
         ) {
+
             finish()
+
             return
         }
 
         setContentView(R.layout.activity_reservations)
 
         setupButtons()
+
+        observeReservations()
     }
 
     override fun onResume() {
+
         super.onResume()
 
         if (!SessionManager.isLoggedIn() ||
             SessionManager.isAdmin()
         ) {
+
             finish()
+
             return
         }
 
         displayReservations()
     }
 
+    // Observe reservation initialization
+    private fun observeReservations() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .reservationsReady.collect {
+
+                        displayReservations()
+                    }
+            }
+        }
+    }
+
+    // Configure buttons
     private fun setupButtons() {
 
         findViewById<View>(
             R.id.reservationsBackButton
         ).setOnClickListener {
+
             finish()
         }
 
         findViewById<Button>(
             R.id.reservationsExploreButton
         ).setOnClickListener {
+
             openHome()
         }
     }
 
+    // Display customer reservations
     private fun displayReservations() {
+
+        val container = findViewById<LinearLayout>(
+            R.id.reservationsContainer
+        )
+
+        val emptyContainer = findViewById<View>(
+            R.id.emptyReservationsContainer
+        )
+
+        val countText = findViewById<TextView>(
+            R.id.reservationsCount
+        )
+
+        container.removeAllViews()
+
+        if (!ReservationRepository.isReady) {
+
+            countText.text = "Loading reservations..."
+
+            emptyContainer.visibility = View.GONE
+
+            return
+        }
 
         val reservations =
             ReservationRepository.getCustomerReservations()
-
-        val container =
-            findViewById<LinearLayout>(
-                R.id.reservationsContainer
-            )
-
-        val emptyContainer =
-            findViewById<View>(
-                R.id.emptyReservationsContainer
-            )
-
-        val countText =
-            findViewById<TextView>(
-                R.id.reservationsCount
-            )
-
-        container.removeAllViews()
 
         countText.text =
             "${reservations.size} reservations"
@@ -84,6 +124,7 @@ class ReservationsActivity : ComponentActivity() {
         if (reservations.isEmpty()) {
 
             emptyContainer.visibility = View.VISIBLE
+
             return
         }
 
@@ -172,6 +213,7 @@ class ReservationsActivity : ComponentActivity() {
         }
     }
 
+    // Display reservation status
     private fun displayStatus(
         textView: TextView,
         status: String
@@ -188,7 +230,7 @@ class ReservationsActivity : ComponentActivity() {
                 )
 
                 textView.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(
+                    ColorStateList.valueOf(
                         Color.parseColor("#FFF0D6")
                     )
             }
@@ -202,7 +244,7 @@ class ReservationsActivity : ComponentActivity() {
                 )
 
                 textView.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(
+                    ColorStateList.valueOf(
                         Color.parseColor("#DDF3E4")
                     )
             }
@@ -216,7 +258,7 @@ class ReservationsActivity : ComponentActivity() {
                 )
 
                 textView.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(
+                    ColorStateList.valueOf(
                         Color.parseColor("#E2EEE1")
                     )
             }
@@ -230,17 +272,19 @@ class ReservationsActivity : ComponentActivity() {
                 )
 
                 textView.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(
+                    ColorStateList.valueOf(
                         Color.parseColor("#FCE0E0")
                     )
             }
 
             else -> {
+
                 textView.text = status
             }
         }
     }
 
+    // Return to home
     private fun openHome() {
 
         val intent = Intent(
@@ -253,15 +297,17 @@ class ReservationsActivity : ComponentActivity() {
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
 
         startActivity(intent)
+
         finish()
     }
 
+    // Format prices
     private fun formatPrice(price: Int): String {
 
         val formatter = NumberFormat.getIntegerInstance(
             Locale.forLanguageTag("es-CR")
         )
 
-        return "₡${formatter.format(price)}"
+        return "\u20A1${formatter.format(price)}"
     }
 }

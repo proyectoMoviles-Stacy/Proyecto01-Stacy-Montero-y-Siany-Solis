@@ -6,18 +6,43 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gastroloop.app.RepositoryProvider
 import com.gastroloop.app.data.local.entities.FoodOfferEntity
-import androidx.room.migration.Migration
+import com.gastroloop.app.data.local.entities.UserEntity
+import com.gastroloop.app.data.local.entities.FavoriteEntity
+import com.gastroloop.app.data.local.entities.AddressEntity
+import com.gastroloop.app.data.local.entities.CartItemEntity
+import com.gastroloop.app.data.local.entities.ReservationEntity
+import com.gastroloop.app.data.local.entities.ReservationItemEntity
+
 @Database(
-    entities = [FoodOfferEntity::class],
-    version = 2,
+    entities = [
+        FoodOfferEntity::class,
+        UserEntity::class,
+        FavoriteEntity::class,
+        AddressEntity::class,
+        CartItemEntity::class,
+        ReservationEntity::class,
+        ReservationItemEntity::class
+    ],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun foodOfferDao(): FoodOfferDao
+
+    abstract fun userDao(): UserDao
+
+    abstract fun favoriteDao(): FavoriteDao
+
+    abstract fun addressDao(): AddressDao
+
+    abstract fun cartDao(): CartDao
+
+    abstract fun reservationDao(): ReservationDao
 
     companion object {
 
@@ -33,7 +58,14 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gastroloop_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7
+                    )
                     .addCallback(
                         DatabaseCallback(context.applicationContext)
                     )
@@ -45,27 +77,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Preserve the original food offer migration
         private val MIGRATION_1_2 = object : Migration(1, 2) {
 
             override fun migrate(db: SupportSQLiteDatabase) {
 
                 db.execSQL(
                     """
-            CREATE TABLE food_offers_new (
-                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                restaurantId INTEGER NOT NULL,
-                categoryId INTEGER NOT NULL,
-                name TEXT NOT NULL,
-                description TEXT NOT NULL,
-                originalPrice REAL NOT NULL,
-                discountedPrice REAL NOT NULL,
-                quantityAvailable INTEGER NOT NULL,
-                imageUrl TEXT NOT NULL,
-                pickupStartTime TEXT NOT NULL,
-                pickupEndTime TEXT NOT NULL,
-                isAvailable INTEGER NOT NULL
-            )
-            """.trimIndent()
+                    CREATE TABLE food_offers_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        restaurantId INTEGER NOT NULL,
+                        categoryId INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        originalPrice REAL NOT NULL,
+                        discountedPrice REAL NOT NULL,
+                        quantityAvailable INTEGER NOT NULL,
+                        imageUrl TEXT NOT NULL,
+                        pickupStartTime TEXT NOT NULL,
+                        pickupEndTime TEXT NOT NULL,
+                        isAvailable INTEGER NOT NULL
+                    )
+                    """.trimIndent()
                 )
 
                 db.execSQL(
@@ -76,6 +109,123 @@ abstract class AppDatabase : RoomDatabase() {
 
                 db.execSQL(
                     "ALTER TABLE food_offers_new RENAME TO food_offers"
+                )
+            }
+        }
+
+        // Add the users table
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS users (
+                        email TEXT NOT NULL PRIMARY KEY,
+                        fullName TEXT NOT NULL,
+                        phone TEXT NOT NULL,
+                        passwordHash TEXT NOT NULL,
+                        role TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        // Add the favorites table
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS favorites (
+                        userEmail TEXT NOT NULL,
+                        offerId INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        PRIMARY KEY(userEmail, offerId)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        // Add the addresses table
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS addresses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        email TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        province TEXT NOT NULL,
+                        canton TEXT NOT NULL,
+                        description TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        // Add the cart items table
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS cart_items (
+                        userEmail TEXT NOT NULL,
+                        offerId INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        restaurant TEXT NOT NULL,
+                        price INTEGER NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        PRIMARY KEY(userEmail, offerId)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        // Add reservations and reservation items
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS reservations (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        customerEmail TEXT NOT NULL,
+                        customerName TEXT NOT NULL,
+                        total INTEGER NOT NULL,
+                        paymentMethod TEXT NOT NULL,
+                        date TEXT NOT NULL,
+                        status TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS reservation_items (
+                        reservationId INTEGER NOT NULL,
+                        offerId INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        restaurant TEXT NOT NULL,
+                        price INTEGER NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        PRIMARY KEY(reservationId, offerId),
+                        FOREIGN KEY(reservationId)
+                            REFERENCES reservations(id)
+                            ON UPDATE NO ACTION
+                            ON DELETE CASCADE
+                    )
+                    """.trimIndent()
                 )
             }
         }
@@ -107,7 +257,11 @@ abstract class AppDatabase : RoomDatabase() {
                 values.put("imageUrl", offer.imageUrl)
                 values.put("pickupStartTime", offer.pickupStartTime)
                 values.put("pickupEndTime", offer.pickupEndTime)
-                values.put("isAvailable", if (offer.isAvailable) 1 else 0)
+
+                values.put(
+                    "isAvailable",
+                    if (offer.isAvailable) 1 else 0
+                )
 
                 db.insert(
                     "food_offers",

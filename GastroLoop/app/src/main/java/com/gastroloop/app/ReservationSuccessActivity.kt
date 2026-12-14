@@ -5,20 +5,38 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
 class ReservationSuccessActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isLoggedIn() ||
             SessionManager.isAdmin()
         ) {
+
             openHome()
+
             return
         }
+
+        lifecycleScope.launch {
+
+            (application as GastroLoopApp)
+                .reservationsReady.first { it }
+
+            displayReservation()
+        }
+    }
+
+    // Display saved reservation
+    private fun displayReservation() {
 
         val reservationId = intent.getStringExtra(
             "reservationId"
@@ -30,11 +48,15 @@ class ReservationSuccessActivity : ComponentActivity() {
             )
 
         if (reservation == null) {
+
             openHome()
+
             return
         }
 
-        setContentView(R.layout.activity_reservation_success)
+        setContentView(
+            R.layout.activity_reservation_success
+        )
 
         findViewById<TextView>(
             R.id.successReservationId
@@ -46,7 +68,8 @@ class ReservationSuccessActivity : ComponentActivity() {
 
         findViewById<TextView>(
             R.id.successReservationTotal
-        ).text = "Total: ${formatPrice(reservation.total)}"
+        ).text =
+            "Total: ${formatPrice(reservation.total)}"
 
         findViewById<Button>(
             R.id.successReservationsButton
@@ -63,10 +86,12 @@ class ReservationSuccessActivity : ComponentActivity() {
         findViewById<Button>(
             R.id.successHomeButton
         ).setOnClickListener {
+
             openHome()
         }
     }
 
+    // Return to home
     private fun openHome() {
 
         val intent = Intent(
@@ -83,12 +108,13 @@ class ReservationSuccessActivity : ComponentActivity() {
         finish()
     }
 
+    // Format prices
     private fun formatPrice(price: Int): String {
 
         val formatter = NumberFormat.getIntegerInstance(
             Locale.forLanguageTag("es-CR")
         )
 
-        return "₡${formatter.format(price)}"
+        return "\u20A1${formatter.format(price)}"
     }
 }

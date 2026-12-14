@@ -9,6 +9,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -16,7 +19,10 @@ class ConfirmReservationActivity : ComponentActivity() {
 
     private var paymentMethod = "PICKUP"
 
+    private var reviewedItems = emptyList<CartItem>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isLoggedIn() ||
@@ -33,6 +39,8 @@ class ConfirmReservationActivity : ComponentActivity() {
             "paymentMethod"
         ) ?: "PICKUP"
 
+        reviewedItems = CartRepository.getItems()
+
         displayCustomer()
         displayProducts()
         displayPayment()
@@ -40,16 +48,19 @@ class ConfirmReservationActivity : ComponentActivity() {
         findViewById<Button>(
             R.id.confirmReservationButton
         ).setOnClickListener {
+
             showConfirmationDialog()
         }
 
         findViewById<Button>(
             R.id.confirmationBackButton
         ).setOnClickListener {
+
             finish()
         }
     }
 
+    // Display customer information
     private fun displayCustomer() {
 
         val user = UserRepository.findByEmail(
@@ -65,6 +76,7 @@ class ConfirmReservationActivity : ComponentActivity() {
         ).text = SessionManager.email
     }
 
+    // Display reviewed products
     private fun displayProducts() {
 
         val container = findViewById<LinearLayout>(
@@ -73,7 +85,7 @@ class ConfirmReservationActivity : ComponentActivity() {
 
         container.removeAllViews()
 
-        for (item in CartRepository.getItems()) {
+        for (item in reviewedItems) {
 
             val productText = TextView(this)
 
@@ -99,6 +111,7 @@ class ConfirmReservationActivity : ComponentActivity() {
         }
     }
 
+    // Display payment information
     private fun displayPayment() {
 
         val methodName = when (paymentMethod) {
@@ -117,10 +130,13 @@ class ConfirmReservationActivity : ComponentActivity() {
         findViewById<TextView>(
             R.id.confirmationTotal
         ).text = formatPrice(
-            CartRepository.getTotal()
+            reviewedItems.sumOf {
+                it.price * it.quantity
+            }
         )
     }
 
+    // Confirm reservation
     private fun showConfirmationDialog() {
 
         AlertDialog.Builder(this)
@@ -136,57 +152,97 @@ class ConfirmReservationActivity : ComponentActivity() {
             .show()
     }
 
+    // Save reservation in Room
     private fun completeReservation() {
 
         val confirmButton = findViewById<Button>(
             R.id.confirmReservationButton
         )
 
-        confirmButton.isEnabled = false
+        if (!confirmButton.isEnabled) return
 
-        val reservation =
-            ReservationRepository.createReservation(
-                paymentMethod
-            )
+        if (!ReservationRepository.isReady) {
 
-        if (reservation == null) {
-
-            confirmButton.isEnabled = true
-
-            Toast.makeText(
-                this,
-                "Unable to create reservation",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("Reservations are loading")
 
             return
         }
 
-        val intent = Intent(
-            this,
-            ReservationSuccessActivity::class.java
-        )
+        confirmButton.isEnabled = false
 
-        intent.putExtra(
-            "reservationId",
-            reservation.id
-        )
+        lifecycleScope.launch {
 
-        intent.flags =
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+            try {
 
-        startActivity(intent)
+                val reservation =
+                    ReservationRepository.createReservation(
+                        paymentMethod,
+                        reviewedItems
+                    )
 
-        finish()
+                if (reservation == null) {
+
+                    showMessage(
+                        "Cart changed or stock is unavailable. Please review your cart again."
+                    )
+
+                    finish()
+
+                    return@launch
+                }
+
+                val intent = Intent(
+                    this@ConfirmReservationActivity,
+                    ReservationSuccessActivity::class.java
+                )
+
+                intent.putExtra(
+                    "reservationId",
+                    reservation.id
+                )
+
+                intent.flags =
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+
+                startActivity(intent)
+
+                finish()
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                showMessage(
+                    "Unable to create reservation"
+                )
+
+            } finally {
+
+                confirmButton.isEnabled = true
+            }
+        }
     }
 
+    // Format prices
     private fun formatPrice(price: Int): String {
 
         val formatter = NumberFormat.getIntegerInstance(
             Locale.forLanguageTag("es-CR")
         )
 
-        return "₡${formatter.format(price)}"
+        return "\u20A1${formatter.format(price)}"
+    }
+
+    // Display messages
+    private fun showMessage(message: String) {
+
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }
