@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
@@ -18,6 +19,8 @@ class FoodDetailActivity : ComponentActivity() {
     private val repository = RepositoryProvider.repository
 
     private var selectedOfferId = -1
+
+    private var selectedQuantity = 1
 
     private lateinit var favoriteButton: Button
 
@@ -36,17 +39,12 @@ class FoodDetailActivity : ComponentActivity() {
         if (selectedOfferId == -1) {
 
             showMessage("Invalid offer ID")
+
             finish()
             return
         }
 
-        findViewById<Button>(
-            R.id.addToCartButton
-        ).setOnClickListener {
-
-            checkSession()
-        }
-
+        setupButtons()
         setupFavoriteButton()
         loadOffer()
     }
@@ -62,6 +60,170 @@ class FoodDetailActivity : ComponentActivity() {
         }
     }
 
+    // Configure screen buttons
+    private fun setupButtons() {
+
+        // Back
+        findViewById<View>(
+            R.id.detailBackButton
+        ).setOnClickListener {
+
+            finish()
+        }
+
+        // Increase quantity
+        findViewById<View>(
+            R.id.detailIncreaseButton
+        ).setOnClickListener {
+
+            increaseQuantity()
+        }
+
+        // Decrease quantity
+        findViewById<View>(
+            R.id.detailDecreaseButton
+        ).setOnClickListener {
+
+            decreaseQuantity()
+        }
+
+        // Add to cart
+        findViewById<Button>(
+            R.id.addToCartButton
+        ).setOnClickListener {
+
+            checkSession()
+        }
+
+        // View restaurant location
+        findViewById<View>(
+            R.id.detailLocationCard
+        ).setOnClickListener {
+
+            val intent = Intent(
+                this,
+                LocationActivity::class.java
+            )
+
+            intent.putExtra(
+                "offerId",
+                selectedOfferId
+            )
+
+            startActivity(intent)
+        }
+    }
+
+    // Get the maximum quantity that can be added
+    private fun getAvailableQuantity(): Int {
+
+        val offer = repository.getFoodOfferById(
+            selectedOfferId
+        ) ?: return 0
+
+        if (!offer.isAvailable) {
+
+            return 0
+        }
+
+        val cartQuantity =
+            CartRepository.getItems().find {
+
+                it.offerId == selectedOfferId
+
+            }?.quantity ?: 0
+
+        return maxOf(
+            0,
+            offer.quantityAvailable - cartQuantity
+        )
+    }
+
+    // Increase selected quantity
+    private fun increaseQuantity() {
+
+        val availableQuantity =
+            getAvailableQuantity()
+
+        if (selectedQuantity < availableQuantity) {
+
+            selectedQuantity++
+
+            updateQuantity()
+
+        } else {
+
+            showMessage("No more units available")
+        }
+    }
+
+    // Decrease selected quantity
+    private fun decreaseQuantity() {
+
+        if (selectedQuantity > 1) {
+
+            selectedQuantity--
+
+            updateQuantity()
+        }
+    }
+
+    // Update quantity and total price
+    private fun updateQuantity() {
+
+        val offer = repository.getFoodOfferById(
+            selectedOfferId
+        ) ?: return
+
+        val availableQuantity =
+            getAvailableQuantity()
+
+        if (availableQuantity == 0) {
+
+            selectedQuantity = 0
+
+        } else {
+
+            selectedQuantity = selectedQuantity.coerceIn(
+                1,
+                availableQuantity
+            )
+        }
+
+        findViewById<TextView>(
+            R.id.detailQuantity
+        ).text = selectedQuantity.toString()
+
+        val total =
+            offer.discountedPrice.roundToInt() *
+                    selectedQuantity
+
+        findViewById<TextView>(
+            R.id.detailBottomPrice
+        ).text = formatPrice(
+            total.toDouble()
+        )
+
+        findViewById<TextView>(
+            R.id.detailStock
+        ).text =
+            "Available units: $availableQuantity"
+
+        findViewById<View>(
+            R.id.detailDecreaseButton
+        ).isEnabled = selectedQuantity > 1
+
+        findViewById<View>(
+            R.id.detailIncreaseButton
+        ).isEnabled =
+            selectedQuantity < availableQuantity
+
+        findViewById<Button>(
+            R.id.addToCartButton
+        ).isEnabled = selectedQuantity > 0
+    }
+
+    // Create favorite button
     private fun setupFavoriteButton() {
 
         val nameText = findViewById<TextView>(
@@ -73,6 +235,7 @@ class FoodDetailActivity : ComponentActivity() {
         favoriteButton = Button(this)
 
         favoriteButton.textSize = 13f
+
         favoriteButton.isAllCaps = false
 
         favoriteButton.setTextColor(
@@ -101,6 +264,7 @@ class FoodDetailActivity : ComponentActivity() {
             if (!SessionManager.isLoggedIn()) {
 
                 showLoginDialog()
+
                 return@setOnClickListener
             }
 
@@ -145,9 +309,11 @@ class FoodDetailActivity : ComponentActivity() {
         updateFavoriteButton()
     }
 
+    // Update favorite button text
     private fun updateFavoriteButton() {
 
         if (!::favoriteButton.isInitialized) {
+
             return
         }
 
@@ -165,6 +331,7 @@ class FoodDetailActivity : ComponentActivity() {
             }
     }
 
+    // Load selected offer
     private fun loadOffer() {
 
         val offer = repository.getFoodOfferById(
@@ -200,6 +367,7 @@ class FoodDetailActivity : ComponentActivity() {
                     ).roundToInt()
 
         } else {
+
             0
         }
 
@@ -235,12 +403,6 @@ class FoodDetailActivity : ComponentActivity() {
         )
 
         findViewById<TextView>(
-            R.id.detailBottomPrice
-        ).text = formatPrice(
-            offer.discountedPrice
-        )
-
-        findViewById<TextView>(
             R.id.detailPickupTitle
         ).text = getString(
             R.string.pickup_at_restaurant,
@@ -252,22 +414,18 @@ class FoodDetailActivity : ComponentActivity() {
         ).text =
             "Pickup: ${offer.pickupStartTime} - ${offer.pickupEndTime}"
 
-        val addButton = findViewById<Button>(
-            R.id.addToCartButton
-        )
-
-        addButton.isEnabled =
-            offer.isAvailable &&
-                    offer.quantityAvailable > 0
+        updateQuantity()
 
         updateFavoriteButton()
     }
 
+    // Check customer session
     private fun checkSession() {
 
         if (!SessionManager.isLoggedIn()) {
 
             showLoginDialog()
+
             return
         }
 
@@ -283,6 +441,7 @@ class FoodDetailActivity : ComponentActivity() {
         addProduct()
     }
 
+    // Login required dialog
     private fun showLoginDialog() {
 
         AlertDialog.Builder(this)
@@ -312,6 +471,7 @@ class FoodDetailActivity : ComponentActivity() {
             .show()
     }
 
+    // Add selected products to the cart
     private fun addProduct() {
 
         val offer = repository.getFoodOfferById(
@@ -330,31 +490,38 @@ class FoodDetailActivity : ComponentActivity() {
             return
         }
 
-        val currentQuantity =
-            CartRepository.getItems().find {
+        val availableQuantity =
+            getAvailableQuantity()
 
-                it.offerId == selectedOfferId
+        if (selectedQuantity <= 0 ||
+            selectedQuantity > availableQuantity
+        ) {
 
-            }?.quantity ?: 0
+            showMessage("Not enough units available")
 
-        if (currentQuantity >= offer.quantityAvailable) {
+            updateQuantity()
 
-            showMessage("No more units available")
             return
         }
 
-        CartRepository.addItem(
-            offer.id,
-            offer.name,
-            RepositoryProvider.getRestaurantName(
-                offer.restaurantId
-            ),
-            offer.discountedPrice.roundToInt()
-        )
+        // Add each selected unit
+        for (i in 1..selectedQuantity) {
+
+            CartRepository.addItem(
+                offer.id,
+                offer.name,
+                RepositoryProvider.getRestaurantName(
+                    offer.restaurantId
+                ),
+                offer.discountedPrice.roundToInt()
+            )
+        }
 
         showMessage(
-            "${offer.name} added to cart"
+            "$selectedQuantity units added to cart"
         )
+
+        selectedQuantity = 1
 
         startActivity(
             Intent(
@@ -364,6 +531,7 @@ class FoodDetailActivity : ComponentActivity() {
         )
     }
 
+    // Format prices
     private fun formatPrice(price: Double): String {
 
         val formatter =
@@ -376,6 +544,7 @@ class FoodDetailActivity : ComponentActivity() {
         return "₡${formatter.format(price)}"
     }
 
+    // Display messages
     private fun showMessage(message: String) {
 
         Toast.makeText(

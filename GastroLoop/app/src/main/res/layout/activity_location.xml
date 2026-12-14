@@ -13,21 +13,23 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <!-- Encabezado -->
+        <!-- Header -->
         <TextView
+            android:id="@+id/locationBackButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/restaurant_location_title"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="‹  Restaurant location"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="#45281F" />
 
-        <!-- Imagen del restaurante -->
+        <!-- Restaurant banner -->
         <TextView
             android:id="@+id/locationBannerName"
             android:layout_width="match_parent"
             android:layout_height="120dp"
-            android:layout_marginTop="25dp"
+            android:layout_marginTop="20dp"
             android:gravity="center"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -35,7 +37,7 @@
             android:background="@drawable/restaurant_background"
             tools:text="Burger King" />
 
-        <!-- Información del restaurante -->
+        <!-- Restaurant name -->
         <TextView
             android:id="@+id/locationRestaurantName"
             android:layout_width="match_parent"
@@ -46,16 +48,17 @@
             android:textColor="#45281F"
             tools:text="Burger King" />
 
-        <!-- Categoría -->
+        <!-- Category -->
         <TextView
             android:id="@+id/locationCategory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
             android:textSize="13sp"
             android:textColor="#8B7B73"
-            tools:text="Comida rápida" />
+            tools:text="Fast food" />
 
-        <!-- Dirección -->
+        <!-- Restaurant address -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -65,12 +68,21 @@
             android:background="@drawable/card_background">
 
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Pickup address"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#45281F" />
+
+            <TextView
                 android:id="@+id/locationAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:textStyle="bold"
                 android:textColor="#45281F"
-                tools:text="Dirección del restaurante" />
+                tools:text="Puntarenas, Costa Rica" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -82,34 +94,70 @@
 
         </LinearLayout>
 
-        <!-- Mapa de ejemplo -->
+        <!-- Location preview -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="25dp"
-            android:text="@string/map_section_title"
+            android:text="Location preview"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="#45281F" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="200dp"
+            android:layout_height="180dp"
             android:layout_marginTop="12dp"
+            android:orientation="vertical"
             android:gravity="center"
-            android:text="⊕"
-            android:textSize="48sp"
-            android:textColor="#C45C42"
-            android:background="#E5E8DF" />
+            android:background="#E5E8DF">
 
-        <!-- Botón -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⊕"
+                android:textSize="48sp"
+                android:textColor="#C45C42" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Illustrative map"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="#45281F" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Location demonstration only"
+                android:textSize="12sp"
+                android:textColor="#8B7B73" />
+
+        </LinearLayout>
+
+        <!-- Available offers -->
+        <TextView
+            android:id="@+id/locationOffersCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:textSize="14sp"
+            android:textColor="#438451"
+            tools:text="Available offers: 2" />
+
+        <!-- View restaurant offers -->
         <Button
+            android:id="@+id/locationViewOffersButton"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:layout_marginTop="45dp"
+            android:layout_marginTop="20dp"
             android:text="@string/view_restaurant_offers"
+            android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:backgroundTint="#C45C42" />
 
     </LinearLayout>
+
 </ScrollView>

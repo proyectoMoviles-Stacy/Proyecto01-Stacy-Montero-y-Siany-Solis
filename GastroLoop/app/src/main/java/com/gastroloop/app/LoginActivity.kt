@@ -1,8 +1,10 @@
 package com.gastroloop.app
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
@@ -12,6 +14,7 @@ class LoginActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContentView(R.layout.activity_login)
 
         val emailInput =
@@ -26,18 +29,28 @@ class LoginActivity : ComponentActivity() {
         val registerButton =
             findViewById<Button>(R.id.registerButton)
 
+        val forgotPasswordLink =
+            findViewById<View>(R.id.forgotPasswordLink)
+
+        // Sign in
         loginButton.setOnClickListener {
 
             val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString()
 
+            // Validate email
             if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+
                 emailInput.error = "Enter a valid email"
+
                 return@setOnClickListener
             }
 
+            // Validate password
             if (password.isEmpty()) {
+
                 passwordInput.error = "Enter your password"
+
                 return@setOnClickListener
             }
 
@@ -57,6 +70,7 @@ class LoginActivity : ComponentActivity() {
                 return@setOnClickListener
             }
 
+            // Start user session
             SessionManager.login(
                 user.email,
                 user.role
@@ -68,6 +82,7 @@ class LoginActivity : ComponentActivity() {
                 Toast.LENGTH_SHORT
             ).show()
 
+            // Redirect administrator
             if (SessionManager.isAdmin()) {
 
                 val intent = Intent(
@@ -80,15 +95,18 @@ class LoginActivity : ComponentActivity() {
                             Intent.FLAG_ACTIVITY_CLEAR_TASK
 
                 startActivity(intent)
+
                 finish()
 
             } else {
 
                 setResult(RESULT_OK)
+
                 finish()
             }
         }
 
+        // Create account
         registerButton.setOnClickListener {
 
             val intent = Intent(
@@ -98,5 +116,34 @@ class LoginActivity : ComponentActivity() {
 
             startActivity(intent)
         }
+
+        // Forgot password
+        forgotPasswordLink.setOnClickListener {
+
+            showPasswordRecoveryDialog()
+        }
+    }
+
+    // Password recovery information
+    private fun showPasswordRecoveryDialog() {
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Password recovery")
+            .setMessage(
+                "Password recovery by email will be available " +
+                        "in a future version of GastroLoop.\n\n" +
+                        "If you know your current password, you can " +
+                        "change it from your profile."
+            )
+            .setPositiveButton("OK", null)
+            .create()
+
+        dialog.show()
+
+        dialog.getButton(
+            AlertDialog.BUTTON_POSITIVE
+        ).setTextColor(
+            android.graphics.Color.parseColor("#C45C42")
+        )
     }
 }
