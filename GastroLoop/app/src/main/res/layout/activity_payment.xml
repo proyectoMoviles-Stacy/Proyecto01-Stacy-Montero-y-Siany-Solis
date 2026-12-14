@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
@@ -13,7 +12,7 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <!-- Encabezado -->
+        <!-- Header -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -30,7 +29,7 @@
             android:textSize="12sp"
             android:textColor="#8B7B73" />
 
-        <!-- Método de pago -->
+        <!-- Payment methods -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -40,13 +39,14 @@
             android:textStyle="bold"
             android:textColor="#45281F" />
 
-        <!-- Opciones de pago -->
         <RadioGroup
+            android:id="@+id/paymentMethodGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:checkedButton="@id/radioPickup">
 
-            <!-- Pagar al retirar -->
+            <!-- Pay on pickup -->
             <RadioButton
                 android:id="@+id/radioPickup"
                 android:layout_width="match_parent"
@@ -58,10 +58,9 @@
                 android:textColor="#45281F"
                 android:textSize="14sp"
                 android:buttonTint="#C45C42"
-                android:background="@drawable/card_background"
-                android:checked="true" />
+                android:background="@drawable/card_background" />
 
-            <!-- SINPE Móvil -->
+            <!-- SINPE Mobile -->
             <RadioButton
                 android:id="@+id/radioSinpe"
                 android:layout_width="match_parent"
@@ -75,7 +74,7 @@
                 android:buttonTint="#C45C42"
                 android:background="@drawable/card_background" />
 
-            <!-- Tarjeta -->
+            <!-- Card -->
             <RadioButton
                 android:id="@+id/radioCard"
                 android:layout_width="match_parent"
@@ -91,11 +90,22 @@
 
         </RadioGroup>
 
-        <!-- Total del pedido -->
+        <!-- Selected payment information -->
+        <TextView
+            android:id="@+id/paymentMethodInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/card_background"
+            android:padding="15dp"
+            android:textColor="#8B7B73"
+            android:textSize="13sp" />
+
+        <!-- Order total -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="45dp"
+            android:layout_marginTop="30dp"
             android:padding="15dp"
             android:orientation="vertical"
             android:background="@drawable/second_chance_background">
@@ -113,15 +123,13 @@
                     android:textStyle="bold"
                     android:textColor="#45281F" />
 
-                <!-- Precio de ejemplo en Design -->
                 <TextView
                     android:id="@+id/paymentTotal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textSize="22sp"
                     android:textStyle="bold"
-                    android:textColor="#C45C42"
-                    tools:text="₡4.930" />
+                    android:textColor="#C45C42" />
 
             </LinearLayout>
 
@@ -135,14 +143,27 @@
 
         </LinearLayout>
 
-        <!-- Botón final -->
+        <!-- Review reservation -->
         <Button
+            android:id="@+id/reviewReservationButton"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="40dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="30dp"
             android:text="@string/payment_review_reservation"
+            android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:backgroundTint="#C45C42" />
+
+        <!-- Return to cart -->
+        <Button
+            android:id="@+id/paymentBackButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:text="Return to cart"
+            android:textAllCaps="false"
+            android:textColor="#C45C42"
+            android:backgroundTint="#FFFFFF" />
 
     </LinearLayout>
 

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -10,7 +9,8 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -18,185 +18,114 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Encabezado -->
+            <!-- Header -->
             <TextView
+                android:id="@+id/cartBackButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/cart_screen_title"
+                android:textColor="#45281F"
                 android:textSize="22sp"
-                android:textStyle="bold"
-                android:textColor="#45281F" />
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/cart_subtitle"
-                android:textSize="12sp"
-                android:textColor="#8B7B73" />
+                android:textColor="#8B7B73"
+                android:textSize="12sp" />
 
-            <!-- Hamburguesa -->
+            <!-- Empty cart -->
             <LinearLayout
+                android:id="@+id/emptyCartContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="60dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <ImageView
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:src="@drawable/ic_cart"
+                    android:tint="#C45C42"
+                    android:contentDescription="Empty cart" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:gravity="center"
+                    android:text="Your cart is empty"
+                    android:textColor="#45281F"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="Explore our food offers and add your favorite products."
+                    android:textColor="#8B7B73"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/exploreOffersButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="25dp"
+                    android:backgroundTint="#C45C42"
+                    android:text="Explore offers"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF" />
+
+            </LinearLayout>
+
+            <!-- Dynamic products -->
+            <LinearLayout
+                android:id="@+id/cartItemsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical" />
+
+            <!-- Order summary -->
+            <LinearLayout
+                android:id="@+id/cartSummaryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="15dp"
-                android:padding="12dp"
-                android:orientation="horizontal"
-                android:background="@drawable/card_background">
-
-                <ImageView
-                    android:layout_width="85dp"
-                    android:layout_height="85dp"
-                    android:src="@android:drawable/ic_menu_gallery"
-                    android:contentDescription="@string/food_image_description" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/cartBurgerName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:textColor="#45281F"
-                        tools:text="Hamburguesa sencilla" />
-
-                    <TextView
-                        android:id="@+id/cartBurgerRestaurant"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:textColor="#8B7B73"
-                        tools:text="Burger King" />
-
-                    <TextView
-                        android:id="@+id/cartBurgerPrice"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="#C45C42"
-                        tools:text="₡2.030" />
-
-                    <!-- Control visual de cantidad -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="10dp"
-                        android:padding="8dp"
-                        android:text="@string/cart_quantity_controls"
-                        android:textColor="#FFFFFF"
-                        android:background="#45281F" />
-
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Pizza -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:padding="12dp"
-                android:orientation="horizontal"
-                android:background="@drawable/card_background">
-
-                <ImageView
-                    android:layout_width="85dp"
-                    android:layout_height="85dp"
-                    android:src="@android:drawable/ic_menu_gallery"
-                    android:contentDescription="@string/food_image_description" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/cartPizzaName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:textColor="#45281F"
-                        tools:text="Pizza personal" />
-
-                    <TextView
-                        android:id="@+id/cartPizzaRestaurant"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:textColor="#8B7B73"
-                        tools:text="Pizzería Central" />
-
-                    <TextView
-                        android:id="@+id/cartPizzaPrice"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="#C45C42"
-                        tools:text="₡2.900" />
-
-                    <!-- Control visual de cantidad -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="10dp"
-                        android:padding="8dp"
-                        android:text="@string/cart_quantity_controls"
-                        android:textColor="#FFFFFF"
-                        android:background="#45281F" />
-
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Resumen del pedido -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="25dp"
-                android:padding="15dp"
+                android:background="@drawable/card_background"
                 android:orientation="vertical"
-                android:background="@drawable/card_background">
+                android:padding="18dp"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/cart_order_summary"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:textColor="#45281F" />
+                    android:textColor="#45281F"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
-                <!-- Subtotal dinámico -->
                 <TextView
                     android:id="@+id/cartSubtotal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="15dp"
-                    android:textSize="14sp"
+                    android:layout_marginTop="18dp"
                     android:textColor="#8B7B73"
-                    tools:text="Subtotal (2 products)          ₡4.930" />
+                    android:textSize="14sp" />
 
-                <!-- Tarifa de servicio -->
                 <TextView
                     android:id="@+id/cartServiceFee"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:textSize="14sp"
                     android:textColor="#8B7B73"
-                    tools:text="Service fee          ₡0" />
+                    android:textSize="14sp" />
 
                 <View
                     android:layout_width="match_parent"
@@ -204,46 +133,48 @@
                     android:layout_marginTop="15dp"
                     android:background="#EADFD8" />
 
-                <!-- Total dinámico -->
                 <TextView
                     android:id="@+id/cartTotalAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="15dp"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
                     android:textColor="#C45C42"
-                    tools:text="Total to pay          ₡4.930" />
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
             </LinearLayout>
 
-            <!-- Botón continuar -->
+            <!-- Payment button -->
             <Button
+                android:id="@+id/continuePaymentButton"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="30dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="25dp"
+                android:backgroundTint="#C45C42"
                 android:text="@string/continue_to_payment"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#C45C42" />
+                android:visibility="gone" />
 
         </LinearLayout>
+
     </ScrollView>
 
-    <!-- Menú inferior -->
+    <!-- Bottom navigation -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="70dp"
-        android:orientation="horizontal"
+        android:layout_height="65dp"
+        android:background="#FFFFFF"
         android:gravity="center"
-        android:background="#FFFFFF">
+        android:orientation="horizontal">
 
-        <!-- Inicio -->
         <LinearLayout
+            android:id="@+id/cartNavHome"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:orientation="vertical">
 
             <ImageView
                 android:layout_width="24dp"
@@ -255,16 +186,18 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/nav_home"
-                android:textSize="11sp" />
+                android:textColor="#8B7B73"
+                android:textSize="10sp" />
+
         </LinearLayout>
 
-        <!-- Restaurantes -->
         <LinearLayout
+            android:id="@+id/cartNavRestaurants"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:orientation="vertical">
 
             <ImageView
                 android:layout_width="24dp"
@@ -276,38 +209,43 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/nav_restaurants"
-                android:textSize="11sp" />
+                android:textColor="#8B7B73"
+                android:textSize="10sp" />
+
         </LinearLayout>
 
-        <!-- Carrito -->
         <LinearLayout
+            android:id="@+id/cartNavCart"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:orientation="vertical">
 
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_cart"
+                android:tint="#C45C42"
                 android:contentDescription="@string/nav_cart" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/nav_cart"
-                android:textSize="11sp"
-                android:textColor="#C45C42" />
+                android:textColor="#C45C42"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
         </LinearLayout>
 
-        <!-- Perfil -->
         <LinearLayout
+            android:id="@+id/cartNavProfile"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center">
+            android:gravity="center"
+            android:orientation="vertical">
 
             <ImageView
                 android:layout_width="24dp"
@@ -319,7 +257,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/nav_profile"
-                android:textSize="11sp" />
+                android:textColor="#8B7B73"
+                android:textSize="10sp" />
+
         </LinearLayout>
 
     </LinearLayout>

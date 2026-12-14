@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#FFF9F4">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header -->
+        <TextView
+            android:id="@+id/mapBackButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="‹  Restaurant locations"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Find restaurants and pickup locations."
+            android:textSize="13sp"
+            android:textColor="#8B7B73" />
+
+        <!-- Location preview -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="20dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="#E5E8DF">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⊕"
+                android:textSize="55sp"
+                android:textColor="#C45C42" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Location preview"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#45281F" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Illustrative map"
+                android:textSize="12sp"
+                android:textColor="#8B7B73" />
+
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:text="Interactive maps will be available in a future version."
+            android:textSize="12sp"
+            android:textColor="#8B7B73" />
+
+        <!-- Available restaurants -->
+        <TextView
+            android:id="@+id/mapStatusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="25dp"
+            android:text="Available restaurants"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <LinearLayout
+            android:id="@+id/mapRestaurantsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical" />
+
+    </LinearLayout>
+
+</ScrollView>

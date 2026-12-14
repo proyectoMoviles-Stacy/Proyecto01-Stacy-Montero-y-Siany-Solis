@@ -1,116 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFF8F3"
-    android:fillViewport="true">
+    android:orientation="vertical"
+    android:background="#FFF9F4">
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="#45281F"
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Manage Food Offers"
-            android:textColor="#75452F"
-            android:textSize="25sp"
-            android:textStyle="bold"
-            android:paddingBottom="8dp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/manageOffersBackButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="#FFFFFF"
+                android:textSize="35sp"
+                android:contentDescription="Go back" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Manage offers"
+                android:textColor="#FFFFFF"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Add and manage the available food offers."
-            android:textColor="#755F54"
-            android:textSize="14sp"
-            android:paddingBottom="20dp" />
+            android:layout_marginTop="8dp"
+            android:text="Manage your available food offers."
+            android:textColor="#EADFD8"
+            android:textSize="13sp" />
 
-        <TextView
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <!-- Statistics -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="New offer"
-            android:textColor="#75452F"
-            android:textSize="19sp"
-            android:textStyle="bold"
-            android:paddingBottom="12dp" />
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/offerNameInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Offer name"
-            android:inputType="textCapSentences" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/card_background"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <EditText
-            android:id="@+id/offerDescriptionInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Description"
-            android:inputType="textCapSentences|textMultiLine"
-            android:minLines="2" />
+                <TextView
+                    android:id="@+id/totalOffersText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#C45C42"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/originalPriceInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Original price"
-            android:inputType="numberDecimal" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Total offers"
+                    android:textColor="#8B7B73"
+                    android:textSize="13sp" />
 
-        <EditText
-            android:id="@+id/discountPercentageInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Discount Percentage (%)"
-            android:inputType="numberDecimal" />
+            </LinearLayout>
 
-        <EditText
-            android:id="@+id/quantityInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Available quantity"
-            android:inputType="number" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/card_background"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <EditText
-            android:id="@+id/pickupStartInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Pickup start time (example: 12:00)"
-            android:inputType="text" />
+                <TextView
+                    android:id="@+id/totalUnitsText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#438451"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/pickupEndInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Pickup end time (example: 14:00)"
-            android:inputType="text" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Available units"
+                    android:textColor="#8B7B73"
+                    android:textSize="13sp" />
 
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Create offer button -->
         <Button
             android:id="@+id/addOfferButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Add offer"
-            android:backgroundTint="#B96D4B"
+            android:layout_height="52dp"
+            android:layout_marginTop="18dp"
+            android:backgroundTint="#C45C42"
+            android:text="+ Create new offer"
+            android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:layout_marginTop="12dp" />
+            android:textSize="15sp" />
+
+        <!-- Search input -->
+        <EditText
+            android:id="@+id/searchOfferInput"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/card_background"
+            android:hint="Search offers..."
+            android:inputType="text"
+            android:singleLine="true"
+            android:drawableStart="@android:drawable/ic_menu_search"
+            android:drawablePadding="10dp"
+            android:padding="12dp"
+            android:textColor="#45281F"
+            android:textSize="14sp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
             android:text="Registered offers"
-            android:textColor="#75452F"
+            android:textColor="#45281F"
             android:textSize="19sp"
-            android:textStyle="bold"
-            android:paddingTop="24dp"
-            android:paddingBottom="12dp" />
+            android:textStyle="bold" />
 
-        <LinearLayout
-            android:id="@+id/offersContainer"
+        <!-- Offers list -->
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/emptyOffersText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:padding="30dp"
+                    android:text="No offers found"
+                    android:textColor="#8B7B73"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/offersContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+            </LinearLayout>
+
+        </ScrollView>
 
     </LinearLayout>
-</ScrollView>
+
+</LinearLayout>

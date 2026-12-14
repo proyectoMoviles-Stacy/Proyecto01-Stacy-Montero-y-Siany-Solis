@@ -50,6 +50,7 @@
                 android:orientation="horizontal">
 
                 <EditText
+                    android:id="@+id/searchInput"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_weight="1"
@@ -60,7 +61,9 @@
                     android:padding="10dp"
                     android:background="@drawable/card_background" />
 
+
                 <ImageButton
+                    android:id="@+id/filterButton"
                     android:layout_width="55dp"
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
@@ -83,6 +86,7 @@
 
             <!-- Primera oferta -->
             <LinearLayout
+                android:id="@+id/burgerCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -149,6 +153,7 @@
 
             <!-- Segunda oferta -->
             <LinearLayout
+                android:id="@+id/pizzaCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -263,6 +268,7 @@
         android:paddingBottom="8dp">
 
         <LinearLayout
+            android:id="@+id/navHome"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -284,6 +290,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/navRestaurants"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -305,6 +312,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/navCart"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -326,6 +334,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/navProfile"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"

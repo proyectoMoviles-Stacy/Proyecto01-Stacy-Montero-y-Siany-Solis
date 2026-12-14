@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:padding="15dp"
+    android:orientation="horizontal"
+    android:background="@drawable/card_background"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ImageView
+        android:layout_width="85dp"
+        android:layout_height="85dp"
+        android:src="@android:drawable/ic_menu_gallery"
+        android:contentDescription="@string/food_image_description" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/catalogOfferName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <TextView
+            android:id="@+id/catalogOfferRestaurant"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="12sp"
+            android:textColor="#8B7B73" />
+
+        <TextView
+            android:id="@+id/catalogOfferOriginalPrice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="12sp"
+            android:textColor="#9C8D86" />
+
+        <TextView
+            android:id="@+id/catalogOfferPrice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="21sp"
+            android:textStyle="bold"
+            android:textColor="#C45C42" />
+
+        <TextView
+            android:id="@+id/catalogOfferDiscount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:textSize="11sp"
+            android:textColor="#C45C42"
+            android:background="#FCE8E2"
+            android:padding="5dp" />
+
+        <TextView
+            android:id="@+id/catalogOfferStock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#438451"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+</LinearLayout>
