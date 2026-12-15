@@ -74,7 +74,9 @@ Estos fueron los diseños iniciales utilizados como referencia para desarrollar 
 
 En el siguiente video mostramos el funcionamiento de GastroLoop y los avances realizados durante la Task 6.
 
-[Ver video demostrativo](video.Explicativo.mp4)
+[Ver video demostrativo](https://github.com/proyectoMoviles-Stacy/Proyecto01-Stacy-Montero-y-Siany-Solis/releases/tag/task6-demo)
+
+
 
 ## Estado del proyecto
 
