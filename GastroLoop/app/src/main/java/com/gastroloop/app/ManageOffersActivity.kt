@@ -390,7 +390,9 @@ class ManageOffersActivity : ComponentActivity() {
                 android.view.WindowManager.LayoutParams
                     .SOFT_INPUT_STATE_ALWAYS_VISIBLE or
                         android.view.WindowManager.LayoutParams
-                            .SOFT_INPUT_ADJUST_RESIZE
+                            .
+
+                            SOFT_INPUT_ADJUST_RESIZE
             )
 
             nameInput.requestFocus()

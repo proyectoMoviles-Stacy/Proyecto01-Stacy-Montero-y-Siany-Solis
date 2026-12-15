@@ -17,6 +17,12 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -25,6 +31,8 @@ class ManageReservationsActivity : ComponentActivity() {
     private lateinit var reservationsContainer: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var statusFilter: Spinner
+
+    private var isUpdating = false
 
     private val statuses = listOf(
         "All statuses",
@@ -35,10 +43,13 @@ class ManageReservationsActivity : ComponentActivity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isAdmin()) {
+
             finish()
+
             return
         }
 
@@ -61,27 +72,53 @@ class ManageReservationsActivity : ComponentActivity() {
         findViewById<View>(
             R.id.manageReservationsBackButton
         ).setOnClickListener {
-            finish()
+
+            if (!isUpdating) {
+
+                finish()
+            }
         }
 
         setupFilter()
         setupSearch()
         loadReservations()
+        observeReservations()
     }
 
     override fun onResume() {
+
         super.onResume()
 
         if (!SessionManager.isAdmin()) {
+
             finish()
+
             return
         }
 
         if (::reservationsContainer.isInitialized) {
+
             loadReservations()
         }
     }
 
+    // Observe Room initialization
+    private fun observeReservations() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .reservationsReady.collect {
+
+                        loadReservations()
+                    }
+            }
+        }
+    }
+
+    // Configure status filter
     private fun setupFilter() {
 
         val adapter = ArrayAdapter(
@@ -105,6 +142,7 @@ class ManageReservationsActivity : ComponentActivity() {
                     position: Int,
                     id: Long
                 ) {
+
                     loadReservations()
                 }
 
@@ -114,6 +152,7 @@ class ManageReservationsActivity : ComponentActivity() {
             }
     }
 
+    // Configure reservation search
     private fun setupSearch() {
 
         searchInput.addTextChangedListener(
@@ -132,6 +171,7 @@ class ManageReservationsActivity : ComponentActivity() {
                     before: Int,
                     count: Int
                 ) {
+
                     loadReservations()
                 }
 
@@ -142,7 +182,34 @@ class ManageReservationsActivity : ComponentActivity() {
         )
     }
 
+    // Load and filter reservations
     private fun loadReservations() {
+
+        reservationsContainer.removeAllViews()
+
+        if (!ReservationRepository.isReady) {
+
+            findViewById<TextView>(
+                R.id.adminTotalReservations
+            ).text = "-"
+
+            findViewById<TextView>(
+                R.id.adminPendingReservations
+            ).text = "-"
+
+            findViewById<View>(
+                R.id.adminEmptyReservations
+            ).visibility = View.GONE
+
+            addText(
+                reservationsContainer,
+                "Loading reservations...",
+                14f,
+                "#45281F"
+            )
+
+            return
+        }
 
         val allReservations =
             ReservationRepository.getAllReservations()
@@ -188,17 +255,20 @@ class ManageReservationsActivity : ComponentActivity() {
         findViewById<TextView>(
             R.id.adminPendingReservations
         ).text = allReservations.count {
-            it.status == "PENDING"
-        }.toString()
 
-        reservationsContainer.removeAllViews()
+            it.status == "PENDING"
+
+        }.toString()
 
         findViewById<View>(
             R.id.adminEmptyReservations
         ).visibility =
             if (filteredReservations.isEmpty()) {
+
                 View.VISIBLE
+
             } else {
+
                 View.GONE
             }
 
@@ -212,6 +282,7 @@ class ManageReservationsActivity : ComponentActivity() {
         }
     }
 
+    // Create reservation card
     private fun createReservationCard(
         reservation: Reservation
     ): LinearLayout {
@@ -431,6 +502,7 @@ class ManageReservationsActivity : ComponentActivity() {
         return card
     }
 
+    // Add cancellation button
     private fun addCancelButton(
         container: LinearLayout,
         reservation: Reservation
@@ -450,10 +522,13 @@ class ManageReservationsActivity : ComponentActivity() {
         }
     }
 
+    // Confirm status update
     private fun confirmStatusChange(
         reservation: Reservation,
         newStatus: String
     ) {
+
+        if (isUpdating) return
 
         val message = when (newStatus) {
 
@@ -476,6 +551,30 @@ class ManageReservationsActivity : ComponentActivity() {
             .setNegativeButton("Go back", null)
             .setPositiveButton("Confirm") { _, _ ->
 
+                updateReservation(
+                    reservation,
+                    newStatus
+                )
+            }
+            .show()
+    }
+
+    // Update reservation in Room
+    private fun updateReservation(
+        reservation: Reservation,
+        newStatus: String
+    ) {
+
+        if (isUpdating) return
+
+        isUpdating = true
+
+        loadReservations()
+
+        lifecycleScope.launch {
+
+            try {
+
                 val updated =
                     ReservationRepository.updateStatus(
                         reservation.id,
@@ -488,18 +587,33 @@ class ManageReservationsActivity : ComponentActivity() {
                         "Reservation updated successfully"
                     )
 
-                    loadReservations()
-
                 } else {
 
                     showMessage(
                         "Unable to update reservation"
                     )
                 }
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                showMessage(
+                    "Unable to update reservation"
+                )
+
+            } finally {
+
+                isUpdating = false
+
+                loadReservations()
             }
-            .show()
+        }
     }
 
+    // Create text view
     private fun addText(
         container: LinearLayout,
         value: String,
@@ -511,6 +625,7 @@ class ManageReservationsActivity : ComponentActivity() {
         val textView = TextView(this)
 
         textView.text = value
+
         textView.textSize = size
 
         textView.setTextColor(
@@ -540,6 +655,7 @@ class ManageReservationsActivity : ComponentActivity() {
         return textView
     }
 
+    // Create action button
     private fun addActionButton(
         container: LinearLayout,
         title: String,
@@ -549,6 +665,8 @@ class ManageReservationsActivity : ComponentActivity() {
     ) {
 
         val button = Button(this)
+
+        button.isEnabled = !isUpdating
 
         button.text = title
         button.isAllCaps = false
@@ -576,12 +694,14 @@ class ManageReservationsActivity : ComponentActivity() {
         params.topMargin = dp(10)
 
         button.setOnClickListener {
+
             action()
         }
 
         container.addView(button, params)
     }
 
+    // Create divider
     private fun addDivider(
         container: LinearLayout
     ) {
@@ -606,6 +726,7 @@ class ManageReservationsActivity : ComponentActivity() {
         )
     }
 
+    // Create rounded background
     private fun createBackground(
         color: String,
         radius: Int
@@ -623,6 +744,7 @@ class ManageReservationsActivity : ComponentActivity() {
         return background
     }
 
+    // Get status text color
     private fun getStatusColor(
         status: String
     ): String {
@@ -638,6 +760,7 @@ class ManageReservationsActivity : ComponentActivity() {
         }
     }
 
+    // Get status background color
     private fun getStatusBackground(
         status: String
     ): String {
@@ -653,6 +776,7 @@ class ManageReservationsActivity : ComponentActivity() {
         }
     }
 
+    // Get payment method name
     private fun getPaymentName(
         method: String
     ): String {
@@ -667,6 +791,7 @@ class ManageReservationsActivity : ComponentActivity() {
         }
     }
 
+    // Format prices
     private fun formatPrice(
         price: Int
     ): String {
@@ -676,9 +801,10 @@ class ManageReservationsActivity : ComponentActivity() {
                 Locale.forLanguageTag("es-CR")
             )
 
-        return "₡${formatter.format(price)}"
+        return "\u20A1${formatter.format(price)}"
     }
 
+    // Convert dp to pixels
     private fun dp(value: Int): Int {
 
         return (
@@ -686,6 +812,7 @@ class ManageReservationsActivity : ComponentActivity() {
                 ).toInt()
     }
 
+    // Display messages
     private fun showMessage(
         message: String
     ) {

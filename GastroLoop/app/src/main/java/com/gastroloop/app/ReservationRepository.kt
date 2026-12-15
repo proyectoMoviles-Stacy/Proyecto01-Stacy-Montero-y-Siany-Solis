@@ -1,8 +1,15 @@
 package com.gastroloop.app
 
+import androidx.room.withTransaction
+import com.gastroloop.app.data.local.AppDatabase
+import com.gastroloop.app.data.local.entities.ReservationEntity
+import com.gastroloop.app.data.local.entities.ReservationItemEntity
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class Reservation(
     val id: String,
@@ -17,105 +24,186 @@ data class Reservation(
 
 object ReservationRepository {
 
-    private val repository = RepositoryProvider.repository
+    private lateinit var database: AppDatabase
 
     private val reservations = mutableListOf<Reservation>()
 
-    private var nextId = 1
+    private val mutex = Mutex()
 
-    fun createReservation(
-        paymentMethod: String
-    ): Reservation? {
+    var isReady = false
+        private set
 
-        if (!SessionManager.isLoggedIn() ||
+    // Load reservations from Room
+    suspend fun initialize(db: AppDatabase) {
+
+        if (isReady) return
+
+        database = db
+
+        val stored = database.withTransaction {
+
+            database.reservationDao()
+                .getAllReservations()
+                .map { entity ->
+
+                    toReservation(
+                        entity,
+                        database.reservationDao()
+                            .getReservationItems(entity.id)
+                    )
+                }
+        }
+
+        reservations.clear()
+        reservations.addAll(stored)
+
+        isReady = true
+    }
+
+    // Save reservation, stock and cart in one transaction
+    suspend fun createReservation(
+        paymentMethod: String,
+        reviewedItems: List<CartItem>
+    ): Reservation? = mutex.withLock {
+
+        if (!isReady ||
+            !SessionManager.isLoggedIn() ||
             SessionManager.isAdmin()
         ) {
-            return null
+            return@withLock null
+        }
+
+        if (paymentMethod !in listOf("PICKUP", "SINPE", "CARD")) {
+            return@withLock null
         }
 
         val customer = UserRepository.findByEmail(
             SessionManager.email
-        ) ?: return null
+        ) ?: return@withLock null
 
-        val items = CartRepository.getItems()
+        val email = customer.email.trim().lowercase()
 
-        if (items.isEmpty()) {
-            return null
-        }
+        val reservation = CartRepository.checkout(email) {
 
-        // Validate the availability of every product
-        for (item in items) {
+            database.withTransaction {
 
-            val offer = repository.getFoodOfferById(
-                item.offerId
-            ) ?: return null
+                val cart = database.cartDao()
+                    .getItemsByEmail(email)
 
-            if (!offer.isAvailable ||
-                item.quantity <= 0 ||
-                item.quantity > offer.quantityAvailable
-            ) {
-                return null
+                if (cart.isEmpty()) {
+                    return@withTransaction null
+                }
+
+                val items = mutableListOf<CartItem>()
+
+                // Validate every product
+                for (item in cart) {
+
+                    val offer = database.foodOfferDao()
+                        .getOfferById(item.offerId)
+                        ?: return@withTransaction null
+
+                    if (!offer.isAvailable ||
+                        item.quantity <= 0 ||
+                        item.quantity > offer.quantityAvailable
+                    ) {
+                        return@withTransaction null
+                    }
+
+                    items.add(
+                        CartItem(
+                            offer.id,
+                            offer.name,
+                            RepositoryProvider.getRestaurantName(
+                                offer.restaurantId
+                            ),
+                            offer.discountedPrice.roundToInt(),
+                            item.quantity
+                        )
+                    )
+                }
+
+                // Verify the customer reviewed the same products
+                if (items.sortedBy { it.offerId } !=
+                    reviewedItems.sortedBy { it.offerId }
+                ) {
+                    return@withTransaction null
+                }
+
+                val entity = ReservationEntity(
+                    customerEmail = email,
+                    customerName = customer.fullName,
+                    total = items.sumOf {
+                        it.price * it.quantity
+                    },
+                    paymentMethod = paymentMethod,
+                    date = SimpleDateFormat(
+                        "dd/MM/yyyy HH:mm",
+                        Locale.getDefault()
+                    ).format(Date())
+                )
+
+                val id = database.reservationDao()
+                    .insertReservation(entity)
+                    .toInt()
+
+                val products = items.map {
+
+                    ReservationItemEntity(
+                        id,
+                        it.offerId,
+                        it.name,
+                        it.restaurant,
+                        it.price,
+                        it.quantity
+                    )
+                }
+
+                database.reservationDao()
+                    .insertItems(products)
+
+                // Update inventory
+                for (item in items) {
+
+                    val offer = checkNotNull(
+                        database.foodOfferDao()
+                            .getOfferById(item.offerId)
+                    )
+
+                    val remaining =
+                        offer.quantityAvailable - item.quantity
+
+                    check(
+                        database.foodOfferDao().updateOffer(
+                            offer.copy(
+                                quantityAvailable = remaining,
+                                isAvailable = remaining > 0
+                            )
+                        ) == 1
+                    )
+                }
+
+                // Clear the cart after saving the reservation
+                database.cartDao().clearCart(email)
+
+                toReservation(
+                    entity.copy(id = id),
+                    products
+                )
             }
-        }
 
-        val total = items.sumOf {
-            it.price * it.quantity
-        }
-
-        val reservationId = String.format(
-            Locale.US,
-            "GL-%04d",
-            nextId
-        )
-
-        val dateFormatter = SimpleDateFormat(
-            "dd/MM/yyyy HH:mm",
-            Locale.getDefault()
-        )
-
-        val reservation = Reservation(
-            id = reservationId,
-            customerEmail = customer.email,
-            customerName = customer.fullName,
-            items = items.map { it.copy() },
-            total = total,
-            paymentMethod = paymentMethod,
-            date = dateFormatter.format(Date()),
-            status = "PENDING"
-        )
-
-        // Update inventory after validating all products
-        for (item in items) {
-
-            val offer = repository.getFoodOfferById(
-                item.offerId
-            ) ?: return null
-
-            val remainingQuantity =
-                offer.quantityAvailable - item.quantity
-
-            val updatedOffer = offer.copy(
-                quantityAvailable = remainingQuantity,
-                isAvailable = remainingQuantity > 0
-            )
-
-            repository.updateFoodOffer(
-                updatedOffer
-            )
-        }
+        } ?: return@withLock null
 
         reservations.add(reservation)
 
-        nextId++
-
-        CartRepository.clear()
-
-        return reservation
+        reservation
     }
 
+    // Get customer reservations
     fun getCustomerReservations(): List<Reservation> {
 
-        if (!SessionManager.isLoggedIn() ||
+        if (!isReady ||
+            !SessionManager.isLoggedIn() ||
             SessionManager.isAdmin()
         ) {
             return emptyList()
@@ -131,105 +219,159 @@ object ReservationRepository {
         }.reversed()
     }
 
+    // Get all reservations for administrators
     fun getAllReservations(): List<Reservation> {
 
-        if (!SessionManager.isAdmin()) {
+        if (!isReady ||
+            !SessionManager.isLoggedIn() ||
+            !SessionManager.isAdmin()
+        ) {
             return emptyList()
         }
 
         return reservations.reversed()
     }
 
+    // Find a reservation by ID
     fun findById(id: String): Reservation? {
 
-        if (!SessionManager.isLoggedIn()) {
+        if (!isReady ||
+            !SessionManager.isLoggedIn()
+        ) {
             return null
         }
 
-        val reservation = reservations.find {
-            it.id == id
-        } ?: return null
+        return reservations.find {
 
-        if (SessionManager.isAdmin()) {
-            return reservation
-        }
-
-        return if (
-            reservation.customerEmail.equals(
-                SessionManager.email,
-                ignoreCase = true
-            )
-        ) {
-            reservation
-        } else {
-            null
+            it.id == id &&
+                    (
+                            SessionManager.isAdmin() ||
+                                    it.customerEmail.equals(
+                                        SessionManager.email,
+                                        ignoreCase = true
+                                    )
+                            )
         }
     }
 
-    fun updateStatus(
+    // Update reservation status
+    suspend fun updateStatus(
         id: String,
         newStatus: String
-    ): Boolean {
+    ): Boolean = mutex.withLock {
 
-        if (!SessionManager.isAdmin()) {
-            return false
-        }
-
-        val reservation = reservations.find {
-            it.id == id
-        } ?: return false
-
-        val validTransition = when (
-            reservation.status
+        if (!isReady ||
+            !SessionManager.isLoggedIn() ||
+            !SessionManager.isAdmin()
         ) {
-
-            "PENDING" ->
-                newStatus == "READY" ||
-                        newStatus == "CANCELLED"
-
-            "READY" ->
-                newStatus == "COMPLETED" ||
-                        newStatus == "CANCELLED"
-
-            else -> false
+            return@withLock false
         }
 
-        if (!validTransition) {
-            return false
+        val number = id.removePrefix("GL-")
+            .toIntOrNull()
+            ?: return@withLock false
+
+        val updated = database.withTransaction {
+
+            val entity = database.reservationDao()
+                .getReservationById(number)
+                ?: return@withTransaction false
+
+            val valid = when (entity.status) {
+
+                "PENDING" ->
+                    newStatus == "READY" ||
+                            newStatus == "CANCELLED"
+
+                "READY" ->
+                    newStatus == "COMPLETED" ||
+                            newStatus == "CANCELLED"
+
+                else -> false
+            }
+
+            if (!valid) {
+                return@withTransaction false
+            }
+
+            // Restore inventory when cancelled
+            if (newStatus == "CANCELLED") {
+
+                val items = database.reservationDao()
+                    .getReservationItems(number)
+
+                for (item in items) {
+
+                    val offer = database.foodOfferDao()
+                        .getOfferById(item.offerId)
+                        ?: continue
+
+                    val restored =
+                        offer.quantityAvailable + item.quantity
+
+                    check(
+                        database.foodOfferDao().updateOffer(
+                            offer.copy(
+                                quantityAvailable = restored,
+                                isAvailable = restored > 0
+                            )
+                        ) == 1
+                    )
+                }
+            }
+
+            check(
+                database.reservationDao().updateStatus(
+                    number,
+                    newStatus
+                ) == 1
+            )
+
+            true
         }
 
-        // Return products to inventory if cancelled
-        if (newStatus == "CANCELLED") {
+        if (updated) {
 
-            restoreInventory(reservation)
+            reservations.find {
+                it.id == id
+            }?.status = newStatus
         }
 
-        reservation.status = newStatus
-
-        return true
+        updated
     }
 
-    private fun restoreInventory(
-        reservation: Reservation
-    ) {
+    // Convert Room entities to a reservation
+    private fun toReservation(
+        entity: ReservationEntity,
+        products: List<ReservationItemEntity>
+    ): Reservation {
 
-        for (item in reservation.items) {
+        return Reservation(
 
-            val offer = repository.getFoodOfferById(
-                item.offerId
-            ) ?: continue
+            id = String.format(
+                Locale.US,
+                "GL-%04d",
+                entity.id
+            ),
 
-            val restoredQuantity =
-                offer.quantityAvailable + item.quantity
+            customerEmail = entity.customerEmail,
+            customerName = entity.customerName,
 
-            val updatedOffer = offer.copy(
-                quantityAvailable = restoredQuantity,
-                isAvailable = restoredQuantity > 0
-            )
+            items = products.map {
 
-            repository.updateFoodOffer(
-                updatedOffer
-            )
-        }
+                CartItem(
+                    it.offerId,
+                    it.name,
+                    it.restaurant,
+                    it.price,
+                    it.quantity
+                )
+            },
+
+            total = entity.total,
+            paymentMethod = entity.paymentMethod,
+            date = entity.date,
+            status = entity.status
+        )
     }
 }

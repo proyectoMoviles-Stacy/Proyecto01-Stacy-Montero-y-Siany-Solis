@@ -7,6 +7,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 class MyDataActivity : ComponentActivity() {
 
@@ -18,7 +21,11 @@ class MyDataActivity : ComponentActivity() {
     private lateinit var newPasswordInput: EditText
     private lateinit var confirmPasswordInput: EditText
 
+    private lateinit var saveButton: Button
+    private lateinit var passwordButton: Button
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isLoggedIn() ||
@@ -46,6 +53,14 @@ class MyDataActivity : ComponentActivity() {
             R.id.confirmNewPasswordInput
         )
 
+        saveButton = findViewById(
+            R.id.saveMyDataButton
+        )
+
+        passwordButton = findViewById(
+            R.id.changePasswordButton
+        )
+
         loadData()
 
         findViewById<View>(
@@ -54,19 +69,16 @@ class MyDataActivity : ComponentActivity() {
             finish()
         }
 
-        findViewById<Button>(
-            R.id.saveMyDataButton
-        ).setOnClickListener {
+        saveButton.setOnClickListener {
             saveData()
         }
 
-        findViewById<Button>(
-            R.id.changePasswordButton
-        ).setOnClickListener {
+        passwordButton.setOnClickListener {
             changePassword()
         }
     }
 
+    // Load customer information
     private fun loadData() {
 
         val user = UserRepository.findByEmail(
@@ -85,20 +97,25 @@ class MyDataActivity : ComponentActivity() {
         }
     }
 
+    // Update customer information
     private fun saveData() {
 
         val name = nameInput.text.toString().trim()
         val phone = phoneInput.text.toString().trim()
 
         if (name.isEmpty()) {
+
             nameInput.error = "Enter your full name"
+
             return
         }
 
         if (phone.length != 8 ||
             !phone.all { it in '0'..'9' }
         ) {
+
             phoneInput.error = "Enter a valid phone number"
+
             return
         }
 
@@ -108,27 +125,54 @@ class MyDataActivity : ComponentActivity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save") { _, _ ->
 
-                val updated = UserRepository.updateUser(
-                    name,
-                    phone
-                )
+                saveButton.isEnabled = false
+                passwordButton.isEnabled = false
 
-                if (updated) {
+                lifecycleScope.launch {
 
-                    showMessage(
-                        "Information updated successfully"
-                    )
+                    try {
 
-                } else {
+                        val updated = UserRepository.updateUser(
+                            name,
+                            phone
+                        )
 
-                    showMessage(
-                        "Unable to update information"
-                    )
+                        if (updated) {
+
+                            showMessage(
+                                "Information updated successfully"
+                            )
+
+                            loadData()
+
+                        } else {
+
+                            showMessage(
+                                "Unable to update information"
+                            )
+                        }
+
+                    } catch (e: CancellationException) {
+
+                        throw e
+
+                    } catch (e: Exception) {
+
+                        showMessage(
+                            "Unable to update information"
+                        )
+
+                    } finally {
+
+                        saveButton.isEnabled = true
+                        passwordButton.isEnabled = true
+                    }
                 }
             }
             .show()
     }
 
+    // Change customer password
     private fun changePassword() {
 
         val currentPassword =
@@ -140,14 +184,10 @@ class MyDataActivity : ComponentActivity() {
         val confirmPassword =
             confirmPasswordInput.text.toString()
 
-        val user = UserRepository.findByEmail(
-            SessionManager.email
-        ) ?: return
-
-        if (currentPassword != user.password) {
+        if (currentPassword.isEmpty()) {
 
             currentPasswordInput.error =
-                "Incorrect current password"
+                "Enter your current password"
 
             return
         }
@@ -184,26 +224,50 @@ class MyDataActivity : ComponentActivity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Change") { _, _ ->
 
-                val changed = UserRepository.changePassword(
-                    currentPassword,
-                    newPassword
-                )
+                saveButton.isEnabled = false
+                passwordButton.isEnabled = false
 
-                if (changed) {
+                lifecycleScope.launch {
 
-                    showMessage(
-                        "Password changed successfully"
-                    )
+                    try {
 
-                    currentPasswordInput.text.clear()
-                    newPasswordInput.text.clear()
-                    confirmPasswordInput.text.clear()
+                        val changed = UserRepository.changePassword(
+                            currentPassword,
+                            newPassword
+                        )
 
-                } else {
+                        if (changed) {
 
-                    showMessage(
-                        "Unable to change password"
-                    )
+                            showMessage(
+                                "Password changed successfully"
+                            )
+
+                            currentPasswordInput.text.clear()
+                            newPasswordInput.text.clear()
+                            confirmPasswordInput.text.clear()
+
+                        } else {
+
+                            showMessage(
+                                "Incorrect current password or unable to save"
+                            )
+                        }
+
+                    } catch (e: CancellationException) {
+
+                        throw e
+
+                    } catch (e: Exception) {
+
+                        showMessage(
+                            "Unable to change password"
+                        )
+
+                    } finally {
+
+                        saveButton.isEnabled = true
+                        passwordButton.isEnabled = true
+                    }
                 }
             }
             .show()

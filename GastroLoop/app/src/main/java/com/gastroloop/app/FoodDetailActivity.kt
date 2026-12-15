@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import com.gastroloop.app.domain.model.FoodOffer
 import java.text.NumberFormat
 import java.util.Locale
@@ -23,16 +24,17 @@ import kotlin.math.roundToInt
 class FoodDetailActivity : ComponentActivity() {
 
     private var currentOffer: FoodOffer? = null
-
     private var offersLoaded = false
-
     private var selectedOfferId = -1
-
     private var selectedQuantity = 1
+
+    private var favoriteUpdating = false
+    private var cartUpdating = false
 
     private lateinit var favoriteButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         RepositoryProvider.initialize(this)
@@ -55,10 +57,14 @@ class FoodDetailActivity : ComponentActivity() {
         setupButtons()
         setupFavoriteButton()
         setOfferButtonsEnabled(false)
+
         observeOffer()
+        observeFavorites()
+        observeCart()
     }
 
     override fun onResume() {
+
         super.onResume()
 
         if (!isFinishing && offersLoaded) {
@@ -101,27 +107,64 @@ class FoodDetailActivity : ComponentActivity() {
         }
     }
 
+    // Observe favorite initialization
+    private fun observeFavorites() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .favoritesReady.collect {
+
+                        updateFavoriteButton()
+                    }
+            }
+        }
+    }
+
+    // Observe cart initialization
+    private fun observeCart() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .cartReady.collect {
+
+                        if (currentOffer != null) {
+
+                            updateQuantity()
+                        }
+                    }
+            }
+        }
+    }
+
+    // Enable or disable offer buttons
     private fun setOfferButtonsEnabled(
         enabled: Boolean
     ) {
 
         findViewById<View>(
             R.id.detailIncreaseButton
-        ).isEnabled = enabled
+        ).isEnabled = enabled && !cartUpdating
 
         findViewById<View>(
             R.id.detailDecreaseButton
-        ).isEnabled = enabled
+        ).isEnabled = enabled && !cartUpdating
 
         findViewById<View>(
             R.id.addToCartButton
-        ).isEnabled = enabled
+        ).isEnabled = enabled && !cartUpdating
 
         findViewById<View>(
             R.id.detailLocationCard
         ).isEnabled = enabled
 
-        favoriteButton.isEnabled = enabled
+        favoriteButton.isEnabled =
+            enabled && !favoriteUpdating
     }
 
     // Configure screen buttons
@@ -131,7 +174,9 @@ class FoodDetailActivity : ComponentActivity() {
             R.id.detailBackButton
         ).setOnClickListener {
 
-            finish()
+            if (!cartUpdating) {
+                finish()
+            }
         }
 
         findViewById<View>(
@@ -199,6 +244,8 @@ class FoodDetailActivity : ComponentActivity() {
     // Increase selected quantity
     private fun increaseQuantity() {
 
+        if (cartUpdating) return
+
         val availableQuantity =
             getAvailableQuantity()
 
@@ -216,6 +263,8 @@ class FoodDetailActivity : ComponentActivity() {
 
     // Decrease selected quantity
     private fun decreaseQuantity() {
+
+        if (cartUpdating) return
 
         if (selectedQuantity > 1) {
 
@@ -266,16 +315,19 @@ class FoodDetailActivity : ComponentActivity() {
 
         findViewById<View>(
             R.id.detailDecreaseButton
-        ).isEnabled = selectedQuantity > 1
+        ).isEnabled =
+            selectedQuantity > 1 && !cartUpdating
 
         findViewById<View>(
             R.id.detailIncreaseButton
         ).isEnabled =
-            selectedQuantity < availableQuantity
+            selectedQuantity < availableQuantity &&
+                    !cartUpdating
 
         findViewById<Button>(
             R.id.addToCartButton
-        ).isEnabled = selectedQuantity > 0
+        ).isEnabled =
+            selectedQuantity > 0 && !cartUpdating
     }
 
     // Create favorite button
@@ -341,21 +393,63 @@ class FoodDetailActivity : ComponentActivity() {
                 return@setOnClickListener
             }
 
-            val added =
-                FavoritesRepository.toggleFavorite(
-                    selectedOfferId
-                )
+            if (!FavoritesRepository.isReady) {
 
-            if (added) {
+                showMessage("Favorites are loading")
 
-                showMessage("Added to favorites")
-
-            } else {
-
-                showMessage("Removed from favorites")
+                return@setOnClickListener
             }
 
-            updateFavoriteButton()
+            if (favoriteUpdating) {
+
+                return@setOnClickListener
+            }
+
+            favoriteUpdating = true
+
+            favoriteButton.isEnabled = false
+
+            lifecycleScope.launch {
+
+                try {
+
+                    val added =
+                        FavoritesRepository.toggleFavorite(
+                            selectedOfferId
+                        )
+
+                    if (added) {
+
+                        showMessage(
+                            "Added to favorites"
+                        )
+
+                    } else {
+
+                        showMessage(
+                            "Removed from favorites"
+                        )
+                    }
+
+                    updateFavoriteButton()
+
+                } catch (e: CancellationException) {
+
+                    throw e
+
+                } catch (e: Exception) {
+
+                    showMessage(
+                        "Could not update favorites"
+                    )
+
+                } finally {
+
+                    favoriteUpdating = false
+
+                    updateFavoriteButton()
+                }
+            }
         }
 
         updateFavoriteButton()
@@ -376,12 +470,16 @@ class FoodDetailActivity : ComponentActivity() {
                 )
             ) {
 
-                "♥ Saved to favorites"
+                "\u2665 Saved to favorites"
 
             } else {
 
-                "♡ Add to favorites"
+                "\u2661 Add to favorites"
             }
+
+        favoriteButton.isEnabled =
+            currentOffer != null &&
+                    !favoriteUpdating
     }
 
     // Load selected offer
@@ -429,7 +527,7 @@ class FoodDetailActivity : ComponentActivity() {
 
         findViewById<TextView>(
             R.id.detailRestaurant
-        ).text = "$restaurant · $category"
+        ).text = "$restaurant \u00B7 $category"
 
         findViewById<TextView>(
             R.id.detailDescription
@@ -473,6 +571,8 @@ class FoodDetailActivity : ComponentActivity() {
 
     // Check customer session
     private fun checkSession() {
+
+        if (cartUpdating) return
 
         if (!SessionManager.isLoggedIn()) {
 
@@ -526,6 +626,15 @@ class FoodDetailActivity : ComponentActivity() {
     // Add selected products to the cart
     private fun addProduct() {
 
+        if (cartUpdating) return
+
+        if (!CartRepository.isReady) {
+
+            showMessage("Cart is loading")
+
+            return
+        }
+
         val offer = (application as GastroLoopApp)
             .catalogOffers.value?.find {
 
@@ -555,64 +664,87 @@ class FoodDetailActivity : ComponentActivity() {
             selectedQuantity > availableQuantity
         ) {
 
-            showMessage("Not enough units available")
+            showMessage(
+                "Not enough units available"
+            )
 
             updateQuantity()
 
             return
         }
 
-        val previousQuantity =
-            CartRepository.getItems().find {
+        val quantityToAdd = selectedQuantity
 
-                it.offerId == selectedOfferId
+        cartUpdating = true
 
-            }?.quantity ?: 0
+        updateQuantity()
 
-        // Add each selected unit
-        for (i in 1..selectedQuantity) {
+        lifecycleScope.launch {
 
-            CartRepository.addItem(
-                offer.id,
-                offer.name,
-                RepositoryProvider.getRestaurantName(
-                    offer.restaurantId
-                ),
-                offer.discountedPrice.roundToInt()
-            )
+            var addedQuantity = 0
+
+            try {
+
+                for (i in 1..quantityToAdd) {
+
+                    val added = CartRepository.addItem(
+                        offer.id,
+                        offer.name,
+                        RepositoryProvider.getRestaurantName(
+                            offer.restaurantId
+                        ),
+                        offer.discountedPrice.roundToInt()
+                    )
+
+                    if (added) {
+
+                        addedQuantity++
+
+                    } else {
+
+                        break
+                    }
+                }
+
+                if (addedQuantity <= 0) {
+
+                    showMessage(
+                        "Could not add units to cart"
+                    )
+
+                    return@launch
+                }
+
+                showMessage(
+                    "$addedQuantity units added to cart"
+                )
+
+                selectedQuantity = 1
+
+                startActivity(
+                    Intent(
+                        this@FoodDetailActivity,
+                        CartActivity::class.java
+                    )
+                )
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                showMessage(
+                    "Could not finish adding products. Added: $addedQuantity"
+                )
+
+            } finally {
+
+                cartUpdating = false
+
+                updateQuantity()
+            }
         }
-
-        val newQuantity =
-            CartRepository.getItems().find {
-
-                it.offerId == selectedOfferId
-
-            }?.quantity ?: 0
-
-        val addedQuantity =
-            newQuantity - previousQuantity
-
-        if (addedQuantity <= 0) {
-
-            showMessage("Could not add units to cart")
-
-            updateQuantity()
-
-            return
-        }
-
-        showMessage(
-            "$addedQuantity units added to cart"
-        )
-
-        selectedQuantity = 1
-
-        startActivity(
-            Intent(
-                this,
-                CartActivity::class.java
-            )
-        )
     }
 
     // Format prices
@@ -625,7 +757,7 @@ class FoodDetailActivity : ComponentActivity() {
 
         formatter.maximumFractionDigits = 2
 
-        return "₡${formatter.format(price)}"
+        return "\u20A1${formatter.format(price)}"
     }
 
     // Display messages

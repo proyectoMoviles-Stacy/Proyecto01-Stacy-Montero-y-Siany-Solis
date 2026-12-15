@@ -9,6 +9,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -16,7 +23,10 @@ class CartActivity : ComponentActivity() {
 
     private val repository = RepositoryProvider.repository
 
+    private var isUpdating = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         RepositoryProvider.initialize(this)
@@ -25,14 +35,41 @@ class CartActivity : ComponentActivity() {
 
         setupButtons()
         setupNavigation()
+        observeCart()
     }
 
     override fun onResume() {
+
         super.onResume()
 
         displayCart()
     }
 
+    // Observe cart and food offers
+    private fun observeCart() {
+
+        val app = application as GastroLoopApp
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                combine(
+                    app.cartReady,
+                    app.catalogOffers
+                ) { ready, offers ->
+
+                    ready && offers != null
+
+                }.collect {
+
+                    displayCart()
+                }
+            }
+        }
+    }
+
+    // Display customer cart
     private fun displayCart() {
 
         val container = findViewById<LinearLayout>(
@@ -53,6 +90,25 @@ class CartActivity : ComponentActivity() {
 
         container.removeAllViews()
 
+        val app = application as GastroLoopApp
+
+        if (!CartRepository.isReady ||
+            app.catalogOffers.value == null
+        ) {
+
+            emptyContainer.visibility = View.GONE
+            summaryContainer.visibility = View.GONE
+            paymentButton.visibility = View.GONE
+
+            val loadingText = TextView(this)
+
+            loadingText.text = "Loading cart..."
+
+            container.addView(loadingText)
+
+            return
+        }
+
         val items = CartRepository.getItems()
 
         if (items.isEmpty()) {
@@ -67,6 +123,8 @@ class CartActivity : ComponentActivity() {
         emptyContainer.visibility = View.GONE
         summaryContainer.visibility = View.VISIBLE
         paymentButton.visibility = View.VISIBLE
+
+        paymentButton.isEnabled = !isUpdating
 
         for (item in items) {
 
@@ -98,16 +156,28 @@ class CartActivity : ComponentActivity() {
                 item.price * item.quantity
             )
 
-            itemView.findViewById<View>(
+            val plusButton = itemView.findViewById<View>(
                 R.id.itemPlusButton
-            ).setOnClickListener {
+            )
+
+            val minusButton = itemView.findViewById<View>(
+                R.id.itemMinusButton
+            )
+
+            val removeButton = itemView.findViewById<View>(
+                R.id.itemRemoveButton
+            )
+
+            plusButton.isEnabled = !isUpdating
+            minusButton.isEnabled = !isUpdating
+            removeButton.isEnabled = !isUpdating
+
+            plusButton.setOnClickListener {
 
                 increaseProduct(item)
             }
 
-            itemView.findViewById<View>(
-                R.id.itemMinusButton
-            ).setOnClickListener {
+            minusButton.setOnClickListener {
 
                 if (item.quantity == 1) {
 
@@ -115,17 +185,16 @@ class CartActivity : ComponentActivity() {
 
                 } else {
 
-                    CartRepository.decreaseQuantity(
-                        item.offerId
-                    )
+                    updateCart {
 
-                    displayCart()
+                        CartRepository.decreaseQuantity(
+                            item.offerId
+                        )
+                    }
                 }
             }
 
-            itemView.findViewById<View>(
-                R.id.itemRemoveButton
-            ).setOnClickListener {
+            removeButton.setOnClickListener {
 
                 showRemoveDialog(item)
             }
@@ -136,6 +205,7 @@ class CartActivity : ComponentActivity() {
         updateSummary()
     }
 
+    // Increase product quantity
     private fun increaseProduct(item: CartItem) {
 
         val offer = repository.getFoodOfferById(
@@ -144,24 +214,70 @@ class CartActivity : ComponentActivity() {
 
         if (offer == null || !offer.isAvailable) {
 
-            showMessage("This offer is no longer available")
+            showMessage(
+                "This offer is no longer available"
+            )
+
             displayCart()
+
             return
         }
 
         if (item.quantity >= offer.quantityAvailable) {
 
             showMessage("No more units available")
+
             return
         }
 
-        CartRepository.increaseQuantity(
-            item.offerId
-        )
+        updateCart {
 
-        displayCart()
+            CartRepository.increaseQuantity(
+                item.offerId
+            )
+        }
     }
 
+    // Execute cart operations in Room
+    private fun updateCart(
+        operation: suspend () -> Boolean
+    ) {
+
+        if (isUpdating) return
+
+        isUpdating = true
+
+        displayCart()
+
+        lifecycleScope.launch {
+
+            try {
+
+                val updated = operation()
+
+                if (!updated) {
+
+                    showMessage("Could not update cart")
+                }
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                showMessage("Could not update cart")
+
+            } finally {
+
+                isUpdating = false
+
+                displayCart()
+            }
+        }
+    }
+
+    // Update cart totals
     private fun updateSummary() {
 
         val subtotal = CartRepository.getTotal()
@@ -195,7 +311,10 @@ class CartActivity : ComponentActivity() {
         )
     }
 
+    // Confirm product removal
     private fun showRemoveDialog(item: CartItem) {
+
+        if (isUpdating) return
 
         AlertDialog.Builder(this)
             .setTitle("Remove product")
@@ -205,37 +324,45 @@ class CartActivity : ComponentActivity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Remove") { _, _ ->
 
-                CartRepository.removeItem(
-                    item.offerId
-                )
+                updateCart {
 
-                displayCart()
+                    CartRepository.removeItem(
+                        item.offerId
+                    )
+                }
             }
             .show()
     }
 
+    // Configure buttons
     private fun setupButtons() {
 
         findViewById<View>(
             R.id.cartBackButton
         ).setOnClickListener {
+
             finish()
         }
 
         findViewById<Button>(
             R.id.exploreOffersButton
         ).setOnClickListener {
+
             openHome()
         }
 
         findViewById<Button>(
             R.id.continuePaymentButton
         ).setOnClickListener {
+
             openPayment()
         }
     }
 
+    // Open payment screen
     private fun openPayment() {
+
+        if (isUpdating) return
 
         if (!SessionManager.isLoggedIn()) {
 
@@ -249,13 +376,16 @@ class CartActivity : ComponentActivity() {
         if (SessionManager.isAdmin()) {
 
             showMessage("Please use a customer account")
+
             return
         }
 
         if (CartRepository.getItems().isEmpty()) {
 
             showMessage("Your cart is empty")
+
             displayCart()
+
             return
         }
 
@@ -272,11 +402,13 @@ class CartActivity : ComponentActivity() {
         startActivity(intent)
     }
 
+    // Configure navigation
     private fun setupNavigation() {
 
         findViewById<View>(
             R.id.cartNavHome
         ).setOnClickListener {
+
             openHome()
         }
 
@@ -306,6 +438,7 @@ class CartActivity : ComponentActivity() {
         }
     }
 
+    // Return to home
     private fun openHome() {
 
         val intent = Intent(
@@ -318,18 +451,21 @@ class CartActivity : ComponentActivity() {
         )
 
         startActivity(intent)
+
         finish()
     }
 
+    // Format prices
     private fun formatPrice(price: Int): String {
 
         val formatter = NumberFormat.getIntegerInstance(
             Locale.forLanguageTag("es-CR")
         )
 
-        return "₡${formatter.format(price)}"
+        return "\u20A1${formatter.format(price)}"
     }
 
+    // Display messages
     private fun showMessage(message: String) {
 
         Toast.makeText(

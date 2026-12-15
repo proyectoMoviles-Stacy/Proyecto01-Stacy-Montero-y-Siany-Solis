@@ -11,34 +11,42 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 class AddressesActivity : ComponentActivity() {
 
     private lateinit var addressesContainer: LinearLayout
+    private lateinit var addButton: Button
+
+    private var isSaving = false
 
     private val provinces = arrayOf(
         "Select province",
-        "San José",
+        "San Jos\u00E9",
         "Alajuela",
         "Cartago",
         "Heredia",
         "Guanacaste",
         "Puntarenas",
-        "Limón"
+        "Lim\u00F3n"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         if (!SessionManager.isLoggedIn() ||
             SessionManager.isAdmin()
         ) {
 
-            Toast.makeText(
-                this,
-                "Please sign in with a customer account",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage(
+                "Please sign in with a customer account"
+            )
 
             finish()
             return
@@ -50,6 +58,10 @@ class AddressesActivity : ComponentActivity() {
             R.id.addressesContainer
         )
 
+        addButton = findViewById(
+            R.id.addAddressButton
+        )
+
         findViewById<View>(
             R.id.addressesBackButton
         ).setOnClickListener {
@@ -57,14 +69,32 @@ class AddressesActivity : ComponentActivity() {
             finish()
         }
 
-        findViewById<Button>(
-            R.id.addAddressButton
-        ).setOnClickListener {
+        addButton.setOnClickListener {
 
-            showAddressDialog()
+            if (AddressRepository.isReady && !isSaving) {
+
+                showAddressDialog()
+            }
         }
 
         displayAddresses()
+        observeAddresses()
+    }
+
+    // Observe address initialization
+    private fun observeAddresses() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                (application as GastroLoopApp)
+                    .addressesReady.collect {
+
+                        displayAddresses()
+                    }
+            }
+        }
     }
 
     // Display customer addresses
@@ -72,25 +102,40 @@ class AddressesActivity : ComponentActivity() {
 
         addressesContainer.removeAllViews()
 
-        val addresses = AddressRepository.getAddresses(
-            SessionManager.email
-        )
-
-        findViewById<TextView>(
+        val countText = findViewById<TextView>(
             R.id.addressesCount
-        ).text = "Saved addresses (${addresses.size})"
+        )
 
         val emptyText = findViewById<TextView>(
             R.id.emptyAddressesText
         )
 
-        if (addresses.isEmpty()) {
+        addButton.isEnabled =
+            AddressRepository.isReady && !isSaving
 
-            emptyText.visibility = View.VISIBLE
+        if (!AddressRepository.isReady) {
+
+            countText.text = "Loading addresses..."
+
+            emptyText.visibility = View.GONE
+
+            return
+        }
+
+        val addresses = AddressRepository.getAddresses(
+            SessionManager.email
+        )
+
+        countText.text =
+            "Saved addresses (${addresses.size})"
+
+        emptyText.visibility = if (addresses.isEmpty()) {
+
+            View.VISIBLE
 
         } else {
 
-            emptyText.visibility = View.GONE
+            View.GONE
         }
 
         for (address in addresses) {
@@ -114,20 +159,36 @@ class AddressesActivity : ComponentActivity() {
                 R.id.addressItemDescription
             ).text = address.description
 
-            // Edit address
-            addressView.findViewById<Button>(
-                R.id.editAddressButton
-            ).setOnClickListener {
+            val editButton =
+                addressView.findViewById<Button>(
+                    R.id.editAddressButton
+                )
 
-                showAddressDialog(address)
+            val deleteButton =
+                addressView.findViewById<Button>(
+                    R.id.deleteAddressButton
+                )
+
+            editButton.isEnabled = !isSaving
+
+            deleteButton.isEnabled = !isSaving
+
+            // Edit address
+            editButton.setOnClickListener {
+
+                if (!isSaving) {
+
+                    showAddressDialog(address)
+                }
             }
 
             // Delete address
-            addressView.findViewById<Button>(
-                R.id.deleteAddressButton
-            ).setOnClickListener {
+            deleteButton.setOnClickListener {
 
-                confirmDelete(address)
+                if (!isSaving) {
+
+                    confirmDelete(address)
+                }
             }
 
             addressesContainer.addView(addressView)
@@ -215,6 +276,11 @@ class AddressesActivity : ComponentActivity() {
             AlertDialog.BUTTON_POSITIVE
         ).setOnClickListener {
 
+            if (isSaving) {
+
+                return@setOnClickListener
+            }
+
             val name = nameInput.text
                 .toString()
                 .trim()
@@ -244,11 +310,7 @@ class AddressesActivity : ComponentActivity() {
             // Validate province
             if (provinceInput.selectedItemPosition == 0) {
 
-                Toast.makeText(
-                    this,
-                    "Please select a province",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showMessage("Please select a province")
 
                 return@setOnClickListener
             }
@@ -274,27 +336,16 @@ class AddressesActivity : ComponentActivity() {
                 return@setOnClickListener
             }
 
-            val email = SessionManager.email
-
             if (address == null) {
 
-                AddressRepository.addAddress(
-                    email,
+                saveAddress(
+                    dialog,
+                    null,
                     name,
                     province,
                     canton,
                     description
                 )
-
-                Toast.makeText(
-                    this,
-                    "Address added successfully",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                dialog.dismiss()
-
-                displayAddresses()
 
             } else {
 
@@ -306,24 +357,14 @@ class AddressesActivity : ComponentActivity() {
                     )
                     .setPositiveButton("Update") { _, _ ->
 
-                        AddressRepository.updateAddress(
-                            address.id,
-                            email,
+                        saveAddress(
+                            dialog,
+                            address,
                             name,
                             province,
                             canton,
                             description
                         )
-
-                        Toast.makeText(
-                            this,
-                            "Address updated successfully",
-                            Toast.LENGTH_SHORT
-                        ).show()
-
-                        dialog.dismiss()
-
-                        displayAddresses()
                     }
                     .setNegativeButton("Cancel", null)
                     .show()
@@ -331,8 +372,114 @@ class AddressesActivity : ComponentActivity() {
         }
     }
 
+    // Save address in Room
+    private fun saveAddress(
+        dialog: AlertDialog,
+        address: Address?,
+        name: String,
+        province: String,
+        canton: String,
+        description: String
+    ) {
+
+        if (isSaving) return
+
+        isSaving = true
+
+        val email = SessionManager.email
+
+        dialog.setCancelable(false)
+
+        dialog.getButton(
+            AlertDialog.BUTTON_POSITIVE
+        ).isEnabled = false
+
+        dialog.getButton(
+            AlertDialog.BUTTON_NEGATIVE
+        ).isEnabled = false
+
+        displayAddresses()
+
+        lifecycleScope.launch {
+
+            try {
+
+                val saved = if (address == null) {
+
+                    AddressRepository.addAddress(
+                        email,
+                        name,
+                        province,
+                        canton,
+                        description
+                    )
+
+                } else {
+
+                    AddressRepository.updateAddress(
+                        address.id,
+                        email,
+                        name,
+                        province,
+                        canton,
+                        description
+                    )
+                }
+
+                if (saved) {
+
+                    val message = if (address == null) {
+
+                        "Address added successfully"
+
+                    } else {
+
+                        "Address updated successfully"
+                    }
+
+                    showMessage(message)
+
+                    dialog.dismiss()
+
+                } else {
+
+                    showMessage("Unable to save address")
+                }
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                showMessage("Unable to save address")
+
+            } finally {
+
+                isSaving = false
+
+                if (dialog.isShowing) {
+
+                    dialog.setCancelable(true)
+
+                    dialog.getButton(
+                        AlertDialog.BUTTON_POSITIVE
+                    ).isEnabled = true
+
+                    dialog.getButton(
+                        AlertDialog.BUTTON_NEGATIVE
+                    ).isEnabled = true
+                }
+
+                displayAddresses()
+            }
+        }
+    }
+
     // Confirm address deletion
     private fun confirmDelete(address: Address) {
+
+        if (isSaving) return
 
         AlertDialog.Builder(this)
             .setTitle("Delete address")
@@ -341,20 +488,71 @@ class AddressesActivity : ComponentActivity() {
             )
             .setPositiveButton("Delete") { _, _ ->
 
-                AddressRepository.deleteAddress(
-                    address.id,
-                    SessionManager.email
-                )
-
-                Toast.makeText(
-                    this,
-                    "Address deleted successfully",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                displayAddresses()
+                deleteAddress(address)
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    // Delete address from Room
+    private fun deleteAddress(address: Address) {
+
+        if (isSaving) return
+
+        isSaving = true
+
+        val email = SessionManager.email
+
+        displayAddresses()
+
+        lifecycleScope.launch {
+
+            try {
+
+                val deleted = AddressRepository.deleteAddress(
+                    address.id,
+                    email
+                )
+
+                if (deleted) {
+
+                    showMessage(
+                        "Address deleted successfully"
+                    )
+
+                } else {
+
+                    showMessage(
+                        "Unable to delete address"
+                    )
+                }
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                showMessage(
+                    "Unable to delete address"
+                )
+
+            } finally {
+
+                isSaving = false
+
+                displayAddresses()
+            }
+        }
+    }
+
+    // Display messages
+    private fun showMessage(message: String) {
+
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }
