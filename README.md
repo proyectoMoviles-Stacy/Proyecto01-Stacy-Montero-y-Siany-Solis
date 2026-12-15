@@ -74,7 +74,7 @@ Estos fueron los diseños iniciales utilizados como referencia para desarrollar 
 
 En el siguiente video mostramos el funcionamiento de GastroLoop y los avances realizados durante la Task 6.
 
-[Ver video demostrativo](PEGAR_ENLACE_DEL_VIDEO)
+[Ver video demostrativo](sha256:0a37a4019c405121acfd891e733843ccaea0af0883ea438e7413eab23ea51ca0)
 
 ## Estado del proyecto
 
