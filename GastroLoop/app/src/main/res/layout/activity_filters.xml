@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
@@ -13,16 +12,19 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <!-- Título -->
+        <!-- Header -->
         <TextView
+            android:id="@+id/filterBackButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/filter_screen_title"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="#45281F" />
+            android:textColor="#45281F"
+            android:clickable="true"
+            android:focusable="true" />
 
-        <!-- Búsqueda -->
+        <!-- Search -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -32,6 +34,7 @@
             android:textColor="#45281F" />
 
         <EditText
+            android:id="@+id/filterSearchInput"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
@@ -39,9 +42,11 @@
             android:padding="12dp"
             android:hint="@string/filter_search_hint"
             android:inputType="text"
+            android:singleLine="true"
+            android:textColor="#45281F"
             android:textSize="13sp" />
 
-        <!-- Tipo de comida -->
+        <!-- Food category -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -58,37 +63,14 @@
             android:scrollbars="none">
 
             <RadioGroup
+                android:id="@+id/filterCategoryGroup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal" />
 
-                <RadioButton
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/filter_all"
-                    android:checked="true" />
-
-                <RadioButton
-                    android:id="@+id/filterFast"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="Comida rápida" />
-
-                <RadioButton
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/filter_traditional" />
-
-                <RadioButton
-                    android:id="@+id/filterPizza"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="Pizza" />
-
-            </RadioGroup>
         </HorizontalScrollView>
 
-        <!-- Precio -->
+        <!-- Price range -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -105,25 +87,61 @@
             android:orientation="vertical"
             android:background="@drawable/card_background">
 
-            <!-- Rango de precios desde JSON -->
             <TextView
                 android:id="@+id/filterPriceValues"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
-                android:textColor="#45281F"
-                tools:text="₡2.030                         ₡2.900" />
+                android:textColor="#45281F" />
 
             <SeekBar
+                android:id="@+id/filterPriceSeekBar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:progress="65"
+                android:max="100"
+                android:progress="100"
                 android:progressTint="#C45C42"
                 android:thumbTint="#C45C42" />
 
         </LinearLayout>
 
-        <!-- Ubicación -->
+        <!-- Minimum discount -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="25dp"
+            android:text="Minimum discount"
+            android:textStyle="bold"
+            android:textColor="#45281F" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:padding="12dp"
+            android:orientation="vertical"
+            android:background="@drawable/card_background">
+
+            <TextView
+                android:id="@+id/filterDiscountValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="0%"
+                android:textStyle="bold"
+                android:textColor="#45281F" />
+
+            <SeekBar
+                android:id="@+id/filterDiscountSeekBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="90"
+                android:progress="0"
+                android:progressTint="#C45C42"
+                android:thumbTint="#C45C42" />
+
+        </LinearLayout>
+
+        <!-- Location -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -133,6 +151,7 @@
             android:textColor="#45281F" />
 
         <EditText
+            android:id="@+id/filterLocationInput"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
@@ -140,10 +159,11 @@
             android:padding="12dp"
             android:hint="@string/filter_location_hint"
             android:inputType="text"
-            android:textSize="13sp"
-            tools:text="Puntarenas" />
+            android:singleLine="true"
+            android:textColor="#45281F"
+            android:textSize="13sp" />
 
-        <!-- Disponibilidad -->
+        <!-- Availability -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -153,26 +173,31 @@
             android:textColor="#45281F" />
 
         <Switch
+            android:id="@+id/filterAvailableSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:padding="12dp"
             android:background="@drawable/card_background"
             android:text="@string/filter_available_only"
+            android:textColor="#45281F"
             android:checked="true"
             android:thumbTint="#FFFFFF"
             android:trackTint="#438B70" />
 
-        <!-- Botones -->
+        <!-- Apply filters -->
         <Button
+            android:id="@+id/applyFiltersButton"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:layout_marginTop="45dp"
+            android:layout_marginTop="35dp"
             android:text="@string/apply_filters"
             android:textColor="#FFFFFF"
             android:backgroundTint="#C45C42" />
 
+        <!-- Clear filters -->
         <Button
+            android:id="@+id/clearFiltersButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -181,4 +206,5 @@
             android:backgroundTint="#FFF9F4" />
 
     </LinearLayout>
+
 </ScrollView>

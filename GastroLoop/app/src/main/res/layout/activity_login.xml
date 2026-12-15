@@ -21,7 +21,7 @@
             android:contentDescription="@string/app_name"
             android:scaleType="fitCenter" />
 
-        <!-- Bienvenida -->
+        <!-- Welcome -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -39,7 +39,7 @@
             android:textColor="#8B7B73"
             android:textSize="13sp" />
 
-        <!-- Correo -->
+        <!-- Email -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -50,6 +50,7 @@
             android:textStyle="bold" />
 
         <EditText
+            android:id="@+id/emailInput"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="6dp"
@@ -59,7 +60,7 @@
             android:padding="12dp"
             android:textSize="13sp" />
 
-        <!-- Contraseña -->
+        <!-- Password -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -70,6 +71,7 @@
             android:textStyle="bold" />
 
         <EditText
+            android:id="@+id/passwordInput"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="6dp"
@@ -79,8 +81,9 @@
             android:padding="12dp"
             android:textSize="13sp" />
 
-        <!-- Recuperar contraseña -->
+        <!-- Forgot password -->
         <TextView
+            android:id="@+id/forgotPasswordLink"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
@@ -89,8 +92,9 @@
             android:textColor="#C45C42"
             android:textSize="12sp" />
 
-        <!-- Iniciar sesión -->
+        <!-- Sign in -->
         <Button
+            android:id="@+id/loginButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="28dp"
@@ -100,7 +104,7 @@
             android:textColor="#FFFFFF"
             android:textSize="14sp" />
 
-        <!-- Separador -->
+        <!-- Separator -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -119,8 +123,9 @@
             android:textColor="#8B7B73"
             android:textSize="13sp" />
 
-        <!-- Crear cuenta -->
+        <!-- Create account -->
         <Button
+            android:id="@+id/registerButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
@@ -135,7 +140,7 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Nota inferior -->
+        <!-- Footer note -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

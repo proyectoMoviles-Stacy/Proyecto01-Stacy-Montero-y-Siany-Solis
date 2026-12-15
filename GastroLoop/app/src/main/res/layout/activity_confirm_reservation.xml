@@ -12,233 +12,164 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <!-- Encabezado -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="‹"
-                android:textSize="30sp"
-                android:textColor="#C45C42" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:text="@string/confirm_reservation_title"
-                android:textSize="21sp"
-                android:textStyle="bold"
-                android:textColor="#45281F" />
-        </LinearLayout>
-
-        <!-- Subtítulo -->
+        <!-- Header -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="@string/confirm_review_details"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:textColor="#45281F" />
+            android:text="Confirm reservation"
+            android:textColor="#45281F"
+            android:textSize="23sp"
+            android:textStyle="bold" />
 
-        <!-- Resumen de productos -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Review your order before confirming."
+            android:textColor="#8B7B73"
+            android:textSize="13sp" />
+
+        <!-- Customer information -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="25dp"
             android:background="@drawable/card_background"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="18dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/confirm_product_count"
+                android:text="Customer information"
                 android:textColor="#45281F"
-                android:textStyle="bold"
-                android:textSize="14sp" />
-
-            <!-- Primer producto -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/confirm_first_product"
-                    android:textColor="#45281F"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/confirm_first_price"
-                    android:textColor="#45281F"
-                    android:textStyle="bold"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <!-- Segundo producto -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/confirm_second_product"
-                    android:textColor="#45281F"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/confirm_second_price"
-                    android:textColor="#45281F"
-                    android:textStyle="bold"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <!-- Separador -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="20dp"
-                android:background="#EFDCD0" />
-
-            <!-- Total -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/confirm_total_label"
-                    android:textColor="#45281F"
-                    android:textStyle="bold"
-                    android:textSize="17sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/confirm_total_amount"
-                    android:textColor="#C45C42"
-                    android:textStyle="bold"
-                    android:textSize="21sp" />
-            </LinearLayout>
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/confirmationCustomerName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/confirm_payment_method"
+                android:layout_marginTop="12dp"
+                android:textColor="#45281F"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/confirmationCustomerEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
                 android:textColor="#8B7B73"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
+
         </LinearLayout>
 
-        <!-- Aviso importante -->
+        <!-- Products -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:background="@drawable/confirm_notice_background"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/card_background"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="18dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/confirm_important_title"
+                android:text="Your products"
+                android:textColor="#45281F"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/confirmationItemsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+
+        <!-- Payment information -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:background="@drawable/card_background"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Payment method"
+                android:textColor="#45281F"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/confirmationPaymentMethod"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="#8B7B73"
+                android:textSize="14sp" />
+
+        </LinearLayout>
+
+        <!-- Order total -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/card_background"
+            android:backgroundTint="#F4E0D6"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Total to pay"
+                android:textColor="#45281F"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/confirmationTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:textColor="#C45C42"
-                android:textStyle="bold"
-                android:textSize="14sp" />
+                android:textSize="23sp"
+                android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="@string/confirm_important_message"
-                android:textColor="#45281F"
-                android:textSize="12sp"
-                android:lineSpacingExtra="3dp" />
         </LinearLayout>
 
-        <!-- Pregunta de confirmación -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/card_background"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/confirm_question"
-                android:textColor="#45281F"
-                android:textStyle="bold"
-                android:textSize="17sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:text="@string/confirm_explanation"
-                android:textColor="#8B7B73"
-                android:textSize="12sp"
-                android:lineSpacingExtra="4dp" />
-        </LinearLayout>
-
-        <!-- Botón real: Sí, confirmar -->
+        <!-- Confirm button -->
         <Button
-            android:id="@+id/btnConfirmReservation"
+            android:id="@+id/confirmReservationButton"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="24dp"
-            android:background="@drawable/confirm_primary_button_background"
-            android:backgroundTint="@null"
-            android:text="@string/confirm_yes_button"
+            android:layout_height="52dp"
+            android:layout_marginTop="28dp"
+            android:backgroundTint="#C45C42"
+            android:text="Confirm reservation"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:textSize="14sp"
-            android:elevation="0dp" />
+            android:textSize="15sp" />
 
-        <!-- Botón real: Cancelar -->
+        <!-- Return button -->
         <Button
-            android:id="@+id/btnCancelReservation"
+            android:id="@+id/confirmationBackButton"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/card_background"
-            android:backgroundTint="@null"
-            android:text="@string/confirm_cancel_button"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#FFFFFF"
+            android:text="Return to payment"
             android:textAllCaps="false"
-            android:textColor="#45281F"
-            android:textStyle="bold"
-            android:textSize="14sp"
-            android:elevation="0dp" />
+            android:textColor="#C45C42" />
 
     </LinearLayout>
+
 </ScrollView>
